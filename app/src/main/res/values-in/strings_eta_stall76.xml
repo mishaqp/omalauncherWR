@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Tidak ada aktivitas baru</string>
+    <string name="eta_task_quiet_help">Tidak ada pembaruan selama %1$s. Tugas mungkin masih berjalan. Anda bisa menunggu atau menghentikannya dan meninjau progres yang disimpan.</string>
+    <string name="eta_task_reconnecting">Menghubungkan kembali</string>
+    <string name="eta_task_network_back">Jaringan kembali tersedia</string>
+    <string name="eta_task_reply_back">Penerimaan balasan dilanjutkan</string>
+    <string name="eta_task_stop_review">Hentikan dan tinjau</string>
+    <string name="eta_task_switch">Beralih tugas</string>
+</resources>

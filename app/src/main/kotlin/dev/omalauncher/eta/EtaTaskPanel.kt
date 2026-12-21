@@ -96,7 +96,7 @@ private fun taskElapsed(millis: Long): String {
 }
 
 @Composable
-private fun taskTime(running: Boolean): Long {
+internal fun taskTime(running: Boolean): Long {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(lifecycle, running) {
@@ -111,23 +111,32 @@ private fun taskTime(running: Boolean): Long {
 }
 
 @Composable
-private fun TaskDuration(start: Long) {
-    EtaText(taskElapsed(taskTime(true) - start), size = 12, color = etaUi.secondary, maxLines = 1)
-}
+internal fun EtaTaskSignal.label(): String = stringResource(when (this) {
+    EtaTaskSignal.Quiet -> R.string.eta_task_quiet
+    EtaTaskSignal.Offline -> R.string.eta_personal_offline
+    EtaTaskSignal.Waiting -> R.string.eta_queue_waiting_network
+    EtaTaskSignal.Reconnecting -> R.string.eta_task_reconnecting
+    EtaTaskSignal.Online -> R.string.eta_task_network_back
+    EtaTaskSignal.Resumed -> R.string.eta_task_reply_back
+})
 
 @Composable
-private fun DenseTaskStatus(model: EtaChatModel, modifier: Modifier) {
+private fun DenseTaskStatus(task: EtaActiveTask, modifier: Modifier) {
+    val model = task.model
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
-    val label = stringResource(operation)
-    val elapsed = start?.let { taskElapsed(taskTime(true) - it) }
-    EtaText(if (model.apiControl?.phase?.label() != null) label else elapsed ?: label, modifier.clearAndSetSemantics {
+    val now = taskTime(true)
+    val signal = task.health.status(now)
+    val label = signal?.label() ?: stringResource(operation)
+    val elapsed = start?.let { taskElapsed(now - it) }
+    val showState = signal != null || model.etaWaitingForInput() || model.taskQueued
+    EtaText(if (showState) label else elapsed ?: label, modifier.clearAndSetSemantics {
         contentDescription = if (elapsed == null) label else "$label, $elapsed"
     }, size = 12, maxLines = 1)
 }
 
 @Composable
-private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean = false) {
+internal fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean = false) {
     val model = task.model
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
@@ -135,7 +144,9 @@ private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean
         val steps = etaTaskRequest(model.messages, task.record.turn)?.turnPlan?.steps
         if (steps.isNullOrEmpty()) null else "${steps.count { it.status == EtaPlanStatus.Done }}/${steps.size}"
     } }
-    val waiting = model.requiresInput()
+    val now = taskTime(true)
+    val signal = task.health.status(now)
+    val waiting = model.requiresInput() || signal == EtaTaskSignal.Quiet
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!compact) {
             when {
@@ -144,13 +155,13 @@ private fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolean
                 else -> Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
             }
         }
-        val label = if (compact) stringResource(operation) else etaRunningStatus(
+        val label = signal?.label() ?: if (compact) stringResource(operation) else etaRunningStatus(
             model, plan = null, waiting = waiting, streaming = model.streamed.isNotBlank())
         EtaText(label,
             Modifier.weight(1f, fill = !compact), size = 13, color = if (compact || waiting) etaUi.text else etaUi.secondary,
             strong = compact, maxLines = if (compact) 1 else 2)
         progress?.let { EtaText(it, size = 12, maxLines = 1) }
-        start?.let { TaskDuration(it) }
+        start?.let { EtaText(taskElapsed(now - it), size = 12, color = etaUi.secondary, maxLines = 1) }
     }
 }
 
@@ -219,7 +230,7 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
                         else Box(Modifier.size(7.dp).background(etaUi.text, CircleShape))
                         if (tasks.size > 1 || tiny) EtaText(label, size = 12, strong = true, maxLines = 1)
                         if (!dense) TaskStatus(task, Modifier.weight(1f, fill = false), compact = true)
-                        else if (!tiny) DenseTaskStatus(task.model, Modifier.weight(1f, fill = false))
+                        else if (!tiny) DenseTaskStatus(task, Modifier.weight(1f, fill = false))
                     } else if (last != null) {
                         EtaMark(if (last.outcome == EtaRunOutcome.Completed) EtaIcon.Check else EtaIcon.Info,
                             etaUi.text, Modifier.size(15.dp))
@@ -228,7 +239,7 @@ internal fun EtaTaskCapsule(modifier: Modifier = Modifier) {
                     }
                 }
                 if (task != null && !dense) EtaTaskControl(task.model, capsule = true)
-                if (task != null) TaskStop { task.model.cancel() }
+                if (task != null) TaskStop { if (task in EtaTasks.active) task.model.cancel() }
             }
         }
     }

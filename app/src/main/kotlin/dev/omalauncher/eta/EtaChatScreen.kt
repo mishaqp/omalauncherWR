@@ -259,7 +259,7 @@ internal fun EtaChatScreen(
                         EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
                     }
                 }
-                if (!inlineTask) EtaTaskOverview(model, sheet = taskSheet)
+                if (!inlineTask) EtaTaskOverview(model, sheet = taskSheet, onReview = reviewRecovery)
                 EtaPeerStatus(model)
                 EtaHandoffReturn(model, onSelectConversation)
                 key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }

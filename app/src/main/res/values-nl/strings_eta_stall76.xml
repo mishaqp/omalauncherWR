@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Geen recente activiteit</string>
+    <string name="eta_task_quiet_help">Al %1$s geen updates. De taak is mogelijk nog bezig. Je kunt wachten of de taak stoppen en de opgeslagen voortgang bekijken.</string>
+    <string name="eta_task_reconnecting">Opnieuw verbinden</string>
+    <string name="eta_task_network_back">Netwerk hersteld</string>
+    <string name="eta_task_reply_back">Antwoord wordt weer ontvangen</string>
+    <string name="eta_task_stop_review">Stoppen en bekijken</string>
+    <string name="eta_task_switch">Van taak wisselen</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Немає нової активності</string>
+    <string name="eta_task_quiet_help">Немає оновлень уже %1$s. Завдання може ще виконуватися. Можна зачекати або зупинити його й перевірити збережені результати.</string>
+    <string name="eta_task_reconnecting">Відновлення з’єднання</string>
+    <string name="eta_task_network_back">Мережа знову доступна</string>
+    <string name="eta_task_reply_back">Отримання відповіді відновлено</string>
+    <string name="eta_task_stop_review">Зупинити й перевірити</string>
+    <string name="eta_task_switch">Перемкнути завдання</string>
+</resources>

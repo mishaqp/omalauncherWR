@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">最近の動作なし</string>
+    <string name="eta_task_quiet_help">%1$s の間更新がありません。タスクはまだ実行中の可能性があります。待つか、停止して保存済みの進捗を確認できます。</string>
+    <string name="eta_task_reconnecting">再接続中</string>
+    <string name="eta_task_network_back">ネットワークが復旧しました</string>
+    <string name="eta_task_reply_back">返信の受信が再開しました</string>
+    <string name="eta_task_stop_review">停止して確認</string>
+    <string name="eta_task_switch">タスクを切り替える</string>
+</resources>

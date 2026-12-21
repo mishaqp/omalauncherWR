@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Aucune activité récente</string>
+    <string name="eta_task_quiet_help">Aucune mise à jour depuis %1$s. La tâche est peut-être encore en cours. Vous pouvez attendre ou l’arrêter et vérifier la progression enregistrée.</string>
+    <string name="eta_task_reconnecting">Reconnexion en cours</string>
+    <string name="eta_task_network_back">Réseau rétabli</string>
+    <string name="eta_task_reply_back">Réception de la réponse reprise</string>
+    <string name="eta_task_stop_review">Arrêter et vérifier</string>
+    <string name="eta_task_switch">Changer de tâche</string>
+</resources>

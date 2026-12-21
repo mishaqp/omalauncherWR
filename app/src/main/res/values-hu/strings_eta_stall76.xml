@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Nincs új aktivitás</string>
+    <string name="eta_task_quiet_help">Ennyi ideje nincs frissítés: %1$s. Lehet, hogy a feladat még fut. Várhatsz, vagy leállíthatod és átnézheted a mentett eredményeket.</string>
+    <string name="eta_task_reconnecting">Újracsatlakozás</string>
+    <string name="eta_task_network_back">A hálózat ismét elérhető</string>
+    <string name="eta_task_reply_back">A válasz fogadása folytatódik</string>
+    <string name="eta_task_stop_review">Leállítás és ellenőrzés</string>
+    <string name="eta_task_switch">Feladatváltás</string>
+</resources>

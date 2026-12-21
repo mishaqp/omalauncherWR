@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">近期沒有活動</string>
+    <string name="eta_task_quiet_help">已有 %1$s 沒有更新。工作可能仍在執行。你可以等待，或停止工作並查看已儲存的進度。</string>
+    <string name="eta_task_reconnecting">正在重新連線</string>
+    <string name="eta_task_network_back">網路已恢復</string>
+    <string name="eta_task_reply_back">已繼續接收回覆</string>
+    <string name="eta_task_stop_review">停止並查看</string>
+    <string name="eta_task_switch">切換工作</string>
+</resources>

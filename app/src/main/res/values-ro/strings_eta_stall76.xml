@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Nicio activitate recentă</string>
+    <string name="eta_task_quiet_help">Nu s-au primit actualizări de %1$s. Este posibil ca sarcina să ruleze încă. Poți aștepta sau o poți opri pentru a verifica progresul salvat.</string>
+    <string name="eta_task_reconnecting">Reconectare</string>
+    <string name="eta_task_network_back">Rețea restabilită</string>
+    <string name="eta_task_reply_back">Primirea răspunsului a fost reluată</string>
+    <string name="eta_task_stop_review">Oprește și verifică</string>
+    <string name="eta_task_switch">Schimbă sarcina</string>
+</resources>

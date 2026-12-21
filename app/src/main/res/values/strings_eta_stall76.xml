@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">No recent activity</string>
+    <string name="eta_task_quiet_help">No updates for %1$s. The task may still be running. You can wait or stop it and review saved progress.</string>
+    <string name="eta_task_reconnecting">Reconnecting</string>
+    <string name="eta_task_network_back">Network restored</string>
+    <string name="eta_task_reply_back">Reply resumed</string>
+    <string name="eta_task_stop_review">Stop and review</string>
+    <string name="eta_task_switch">Switch tasks</string>
+</resources>

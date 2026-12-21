@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">لا يوجد نشاط حديث</string>
+    <string name="eta_task_quiet_help">لم تصل تحديثات منذ %1$s. قد تكون المهمة قيد التنفيذ. يمكنك الانتظار أو إيقافها ومراجعة التقدم المحفوظ.</string>
+    <string name="eta_task_reconnecting">جارٍ إعادة الاتصال</string>
+    <string name="eta_task_network_back">عادت الشبكة</string>
+    <string name="eta_task_reply_back">استؤنف الرد</string>
+    <string name="eta_task_stop_review">إيقاف ومراجعة</string>
+    <string name="eta_task_switch">تبديل المهام</string>
+</resources>

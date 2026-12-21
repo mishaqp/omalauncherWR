@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Brak ostatniej aktywności</string>
+    <string name="eta_task_quiet_help">Brak aktualizacji od %1$s. Zadanie może być nadal w toku. Możesz poczekać lub je zatrzymać i sprawdzić zapisane postępy.</string>
+    <string name="eta_task_reconnecting">Ponowne łączenie</string>
+    <string name="eta_task_network_back">Przywrócono połączenie z siecią</string>
+    <string name="eta_task_reply_back">Wznowiono odbieranie odpowiedzi</string>
+    <string name="eta_task_stop_review">Zatrzymaj i sprawdź</string>
+    <string name="eta_task_switch">Przełącz zadanie</string>
+</resources>

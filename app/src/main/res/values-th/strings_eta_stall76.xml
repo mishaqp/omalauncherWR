@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">ไม่มีกิจกรรมล่าสุด</string>
+    <string name="eta_task_quiet_help">ไม่มีการอัปเดตเป็นเวลา %1$s งานอาจยังทำอยู่ คุณสามารถรอหรือหยุดงานเพื่อตรวจสอบความคืบหน้าที่บันทึกไว้</string>
+    <string name="eta_task_reconnecting">กำลังเชื่อมต่อใหม่</string>
+    <string name="eta_task_network_back">เครือข่ายกลับมาแล้ว</string>
+    <string name="eta_task_reply_back">เริ่มรับคำตอบต่อแล้ว</string>
+    <string name="eta_task_stop_review">หยุดและตรวจสอบ</string>
+    <string name="eta_task_switch">สลับงาน</string>
+</resources>

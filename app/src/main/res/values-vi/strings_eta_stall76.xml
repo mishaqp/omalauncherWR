@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Không có hoạt động gần đây</string>
+    <string name="eta_task_quiet_help">Không có cập nhật trong %1$s. Tác vụ có thể vẫn đang chạy. Bạn có thể chờ hoặc dừng tác vụ và kiểm tra tiến độ đã lưu.</string>
+    <string name="eta_task_reconnecting">Đang kết nối lại</string>
+    <string name="eta_task_network_back">Mạng đã được khôi phục</string>
+    <string name="eta_task_reply_back">Đã tiếp tục nhận phản hồi</string>
+    <string name="eta_task_stop_review">Dừng và kiểm tra</string>
+    <string name="eta_task_switch">Chuyển tác vụ</string>
+</resources>

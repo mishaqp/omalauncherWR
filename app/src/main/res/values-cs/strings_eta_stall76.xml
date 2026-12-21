@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Žádná nedávná aktivita</string>
+    <string name="eta_task_quiet_help">Bez aktualizací po dobu %1$s. Úloha možná stále běží. Můžete počkat nebo ji zastavit a zkontrolovat uložený postup.</string>
+    <string name="eta_task_reconnecting">Obnovování připojení</string>
+    <string name="eta_task_network_back">Síť je opět dostupná</string>
+    <string name="eta_task_reply_back">Příjem odpovědi pokračuje</string>
+    <string name="eta_task_stop_review">Zastavit a zkontrolovat</string>
+    <string name="eta_task_switch">Přepnout úlohu</string>
+</resources>

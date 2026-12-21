@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Son etkinlik yok</string>
+    <string name="eta_task_quiet_help">%1$s boyunca güncelleme alınmadı. Görev hâlâ çalışıyor olabilir. Bekleyebilir veya görevi durdurup kaydedilen ilerlemeyi inceleyebilirsin.</string>
+    <string name="eta_task_reconnecting">Yeniden bağlanılıyor</string>
+    <string name="eta_task_network_back">Ağ bağlantısı geri geldi</string>
+    <string name="eta_task_reply_back">Yanıt alınmaya devam ediyor</string>
+    <string name="eta_task_stop_review">Durdur ve incele</string>
+    <string name="eta_task_switch">Görev değiştir</string>
+</resources>

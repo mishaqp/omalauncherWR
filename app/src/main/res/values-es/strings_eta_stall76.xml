@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Sin actividad reciente</string>
+    <string name="eta_task_quiet_help">Sin novedades desde hace %1$s. La tarea podría seguir en curso. Puedes esperar o detenerla y revisar el progreso guardado.</string>
+    <string name="eta_task_reconnecting">Reconectando</string>
+    <string name="eta_task_network_back">Red restablecida</string>
+    <string name="eta_task_reply_back">Se ha reanudado la respuesta</string>
+    <string name="eta_task_stop_review">Detener y revisar</string>
+    <string name="eta_task_switch">Cambiar de tarea</string>
+</resources>

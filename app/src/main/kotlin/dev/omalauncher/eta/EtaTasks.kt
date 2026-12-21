@@ -18,22 +18,57 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.viewModelScope
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-internal data class EtaActiveTask(
+private data class EtaTaskSample(
+    val run: EtaRunTelemetry?, val reply: String, val cards: List<EtaToolCard>, val plan: EtaTurnPlan?,
+    val team: EtaTeamProgress?, val blocked: Boolean,
+)
+
+internal class EtaActiveTask(
     val model: EtaChatModel,
     val record: EtaTaskRecord,
     val ticket: EtaTaskScheduler.Ticket,
-)
+) {
+    var health = EtaTaskHealth(SystemClock.elapsedRealtime())
+        private set
+    private val watch = model.viewModelScope.launch {
+        var previous: EtaTaskSample? = null
+        snapshotFlow {
+            EtaTaskSample(model.telemetry, model.streamed, model.cards, etaProgressPlan(model.messages),
+                model.teamProgress, model.taskQueued || model.etaWaitingForInput())
+        }.collect { sample ->
+            val old = previous
+            val response = old != null && (sample.reply.isNotBlank() && sample.reply != old.reply ||
+                !sample.run?.summary.isNullOrBlank() && sample.run?.summary != old.run?.summary ||
+                sample.run?.firstReply != null && old.run?.firstReply == null ||
+                sample.run?.codex?.firstModelActivity != null && old.run?.codex?.firstModelActivity == null)
+            health = health.progress(SystemClock.elapsedRealtime(), sample.run, sample.blocked, response)
+            previous = sample
+        }
+    }
+
+    fun network(status: EtaNetworkStatus) {
+        health = health.network(SystemClock.elapsedRealtime(), status)
+    }
+
+    fun stopWatching() = watch.cancel()
+}
 
 @MainThread
 internal object EtaTasks {
@@ -44,6 +79,9 @@ internal object EtaTasks {
     var records by mutableStateOf<List<EtaTaskRecord>>(emptyList())
         private set
     val active = mutableStateListOf<EtaActiveTask>()
+    private var networkWatch: Job? = null
+    private var networkStatus = EtaNetworkStatus.Unknown
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     var last by mutableStateOf<EtaTaskRecord?>(null)
         private set
     var lastAt by mutableLongStateOf(0L)
@@ -192,6 +230,17 @@ internal object EtaTasks {
             repeatable = etaRepeatDraft(listOf(prompt), turn) != null)
         val task = EtaActiveTask(model, record, scheduler.submit(writer))
         active.add(task)
+        task.network(networkStatus)
+        if (networkWatch?.isActive != true) networkWatch = scope.launch {
+            val network = EtaAndroidNetwork(context.applicationContext)
+            network.changes().collect {
+                val next = network.current(requireValidated = true)
+                if (next != networkStatus) {
+                    networkStatus = next
+                    active.forEach { it.network(next) }
+                }
+            }
+        }
         LauncherDiagnostics.event(Area.Tasks, Signal.Start, active.size)
         last = null
         persist(etaRememberTask(records, record))
@@ -205,6 +254,12 @@ internal object EtaTasks {
 
     fun finish(task: EtaActiveTask, outcome: EtaRunOutcome, duration: Long, proof: EtaCompletionProof?) {
         if (!active.remove(task)) return
+        task.stopWatching()
+        if (active.isEmpty()) {
+            networkWatch?.cancel()
+            networkWatch = null
+            networkStatus = EtaNetworkStatus.Unknown
+        }
         LauncherDiagnostics.event(Area.Tasks, Signal.Stop, active.size)
         val record = task.record.copy(outcome = outcome, duration = duration.coerceAtLeast(0), proof = proof)
         lastAt = SystemClock.elapsedRealtime()

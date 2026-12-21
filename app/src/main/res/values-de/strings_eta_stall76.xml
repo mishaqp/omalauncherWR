@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">Keine neue Aktivität</string>
+    <string name="eta_task_quiet_help">Seit %1$s gibt es keine Aktualisierung. Die Aufgabe läuft möglicherweise noch. Du kannst warten oder sie stoppen und den gespeicherten Fortschritt prüfen.</string>
+    <string name="eta_task_reconnecting">Verbindung wird hergestellt</string>
+    <string name="eta_task_network_back">Netzwerk wieder verfügbar</string>
+    <string name="eta_task_reply_back">Antwort wird fortgesetzt</string>
+    <string name="eta_task_stop_review">Stoppen und prüfen</string>
+    <string name="eta_task_switch">Aufgabe wechseln</string>
+</resources>

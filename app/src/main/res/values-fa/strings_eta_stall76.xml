@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_quiet">فعالیت تازه‌ای نیست</string>
+    <string name="eta_task_quiet_help">مدت %1$s است که به‌روزرسانی‌ای دریافت نشده است. ممکن است کار هنوز در حال اجرا باشد. می‌توانید منتظر بمانید یا کار را متوقف و پیشرفت ذخیره‌شده را بررسی کنید.</string>
+    <string name="eta_task_reconnecting">در حال اتصال مجدد</string>
+    <string name="eta_task_network_back">شبکه دوباره در دسترس است</string>
+    <string name="eta_task_reply_back">دریافت پاسخ از سر گرفته شد</string>
+    <string name="eta_task_stop_review">توقف و بررسی</string>
+    <string name="eta_task_switch">جابه‌جایی بین کارها</string>
+</resources>
