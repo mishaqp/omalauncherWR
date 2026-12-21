@@ -195,7 +195,10 @@ internal fun EtaChatScreen(
             } else key(model.historyTarget, sessionId) {
                 EtaAgentChatBody(model, reviewRecovery, onSelectConversation, chatArea)
             }
-            val limit = etaChatNoticeLimit(viewportDp, LocalDensity.current.fontScale)
+            val scale = LocalDensity.current.fontScale
+            val limit = etaChatNoticeLimit(viewportDp, scale)
+            val taskSheet = rememberEtaTaskSheet(model)
+            val inlineTask = model.running && model.ownsTaskProgress() && etaInlineTaskControls(viewportDp, scale)
             val scroll = key(sessionId, visibleNotice, reviewRecovery != null, model.signingIn) { rememberScrollState() }
             Column(Modifier.fillMaxWidth().heightIn(max = limit.dp).verticalScroll(scroll)) {
                 visibleNotice?.let { notice ->
@@ -256,7 +259,7 @@ internal fun EtaChatScreen(
                         EtaPill(stringResource(R.string.files_cancel), onClick = model::cancel)
                     }
                 }
-                EtaTaskOverview(model)
+                if (!inlineTask) EtaTaskOverview(model, sheet = taskSheet)
                 EtaPeerStatus(model)
                 EtaHandoffReturn(model, onSelectConversation)
                 key(model.historyTarget, sessionId) { EtaWorkspaceResult(model) }
@@ -265,7 +268,7 @@ internal fun EtaChatScreen(
                 EtaChatAttachments(model, attachmentOpen, onLiveCapture = onLiveCapture) { attachmentOpen = false }
                 key(model.historyTarget, sessionId) {
                     EtaAgentChatInputBar(model, viewportDp, onConfigure = openModels, onPermissions = { permissionsOpen = true },
-                        showModel = !headerFits,
+                        showModel = !headerFits, inlineTask = taskSheet.takeIf { inlineTask },
                         onAttach = openAttachments, onCapture = onLiveCapture, onSettings = { settingsOpen = true })
                 }
             }

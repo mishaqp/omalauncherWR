@@ -106,6 +106,9 @@ internal fun etaChatMenuWidth(windowDp: Float, fontScale: Float, expanded: Boole
 
 internal fun etaTakeoverMaxWidth(rowDp: Float): Float = (rowDp - 54f - 40f).coerceAtLeast(0f)
 
+internal fun etaInlineTaskControls(viewportDp: Float, fontScale: Float) =
+    etaChatNoticeLimit(viewportDp, fontScale) < 52f * fontScale.coerceAtLeast(1f)
+
 internal fun etaChatNoticeLimit(viewportDp: Float, fontScale: Float): Float {
     val available = (viewportDp - etaComposerBaseHeight(fontScale)).coerceAtLeast(0f)
     val reserve = (available - etaChatHeaderHeight.value).coerceAtLeast(0f)

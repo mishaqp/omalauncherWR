@@ -8,6 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaChatViewportTest {
+    @Test fun anActiveTaskAndItsControlsShareOneLineOnAShortScreen() {
+        for (height in listOf(160f, 180f, 200f)) {
+            assertTrue(etaInlineTaskControls(height, 2f))
+            assertTrue(etaComposerDetailsHeight(height, 2f) >= 38f)
+        }
+        assertFalse(etaInlineTaskControls(393f, 1f))
+        assertFalse(etaInlineTaskControls(568f, 2f))
+    }
+
     @Test fun enlargedMenusKeepADismissMarginAndDoNotShrinkOnExpansion() {
         assertEquals(211f, etaChatMenuWidth(393f, 1f, false), .01f)
         assertEquals(250f, etaChatMenuWidth(393f, 1f, true), .01f)

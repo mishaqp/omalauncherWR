@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,30 +48,52 @@ internal fun etaTaskAgentLabel(
     ?: profile?.let { listOf(it.provider.label, etaHeaderModelName(it.model)).joinToString(" · ") }
 
 @Composable
-internal fun EtaTaskOverview(model: EtaChatModel, onOpenChat: (() -> Unit)? = null) {
-    if (!model.ownsTaskProgress()) return
+internal fun rememberEtaTaskSheet(model: EtaChatModel): MutableState<Boolean> {
     val started by remember(model) { derivedStateOf { model.telemetry?.began } }
-    var open by remember(model, started) { mutableStateOf(false) }
+    return remember(model, started) { mutableStateOf(false) }
+}
+
+@Composable
+internal fun EtaTaskOverview(
+    model: EtaChatModel, onOpenChat: (() -> Unit)? = null,
+    sheet: MutableState<Boolean> = rememberEtaTaskSheet(model), compact: Boolean = false,
+) {
+    if (!model.ownsTaskProgress()) return
+    var open by sheet
     val team = model.teamProgress
     val running = model.running
     if (!running && team == null && !open) return
     val title = stringResource(if (running) R.string.eta_task_current else R.string.eta_run_details)
-    val report = rememberTaskUsage(model)
-    val usage = report.percent?.let { stringResource(R.string.eta_codex_context_used, it) }
-        ?: report.total?.let { stringResource(R.string.eta_task_tokens, it) }
-    val agents = team?.let { stringResource(R.string.eta_team) + " · ${it.done}/${it.members.size}" }
-    val detail = listOfNotNull(agents, usage).joinToString("   ").takeIf { it.isNotBlank() }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val inset = if (onOpenChat == null) Modifier.padding(horizontal = 10.dp, vertical = 2.dp) else Modifier
-    EtaActionRow(title, if (team == null) EtaIcon.Clock else EtaIcon.Models, detail, prominent = true,
-        modifier = inset.testTag("eta_task_overview")) {
+    val show = {
         focus.clearFocus()
         keyboard?.hide()
         open = true
     }
+    val icon = if (team == null) EtaIcon.Clock else EtaIcon.Models
+    if (compact) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).heightIn(min = 40.dp).testTag("eta_task_overview")
+                .clip(EtaShapes.row).clickable(role = Role.Button, onClick = show).padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                EtaMark(icon, etaUi.secondary, Modifier.size(16.dp))
+                EtaText(title, Modifier.weight(1f), size = 12, strong = true, maxLines = 1)
+                EtaMark(EtaIcon.Chevron, etaUi.secondary, Modifier.size(12.dp))
+            }
+            EtaTaskControl(model, capsule = true)
+        }
+    } else {
+        val report = rememberTaskUsage(model)
+        val usage = report.percent?.let { stringResource(R.string.eta_codex_context_used, it) }
+            ?: report.total?.let { stringResource(R.string.eta_task_tokens, it) }
+        val agents = team?.let { stringResource(R.string.eta_team) + " · ${it.done}/${it.members.size}" }
+        val detail = listOfNotNull(agents, usage).joinToString("   ").takeIf { it.isNotBlank() }
+        val inset = if (onOpenChat == null) Modifier.padding(horizontal = 10.dp, vertical = 2.dp) else Modifier
+        EtaActionRow(title, icon, detail, prominent = true, modifier = inset.testTag("eta_task_overview"), onClick = show)
+    }
     if (open) EtaMobileSheet(title, { open = false }, secure = true) {
-        val turn = remember(model, started) { EtaTasks.active.firstOrNull { it.model === model }?.record?.turn }
+        val turn = remember(model, sheet) { EtaTasks.active.firstOrNull { it.model === model }?.record?.turn }
         val prompt = remember(model.messages, turn) { etaTaskRequest(model.messages, turn) }
         val plan = prompt?.turnPlan?.takeIf { it.steps.isNotEmpty() }
         val run = model.telemetry

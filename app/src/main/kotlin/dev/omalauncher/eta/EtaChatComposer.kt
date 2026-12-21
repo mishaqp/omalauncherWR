@@ -35,6 +35,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,6 +111,7 @@ internal fun EtaAgentChatInputBar(
     onAttach: () -> Unit,
     onCapture: () -> Unit,
     onSettings: () -> Unit = onConfigure,
+    inlineTask: MutableState<Boolean>? = null,
 ) {
     val colors = etaUi
     val density = LocalDensity.current
@@ -197,7 +199,8 @@ internal fun EtaAgentChatInputBar(
                         Modifier.padding(start = 9.dp, top = 4.dp), size = 12,
                         color = if (model.codexContext.high) colors.danger else colors.secondary)
                 }
-                if (model.running) EtaTurnControls(model, plan)
+                if (inlineTask != null) EtaTaskOverview(model, sheet = inlineTask, compact = true)
+                else if (model.running) EtaTurnControls(model, plan)
                 if (status != null && detailsExpanded) EtaProgressDetails(status, plan, model.cards, run)
                 if (model.localImageAnalysis && model.attachments.any { it is EtaAttachment.Image }) {
                     EtaText(stringResource(R.string.eta_visual_local), Modifier.padding(horizontal = 9.dp), size = 12, color = colors.secondary)
