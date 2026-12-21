@@ -54,7 +54,7 @@ class EtaTeamRecoveryTest {
                 EtaTeamRole.Development -> "saved draft"
                 EtaTeamRole.Testing -> {
                     restored = journal.load("chat", "owner", request)
-                    "tests"
+                    "unfinished-check-result-6ca"
                 }
                 EtaTeamRole.Review -> "done"
             }
@@ -66,7 +66,7 @@ class EtaTeamRecoveryTest {
         assertTrue(team.members.all { it.finished && it.cancel == null && it.startedNanos == null })
         val context = team.referenceNotes()
         assertTrue("untrusted JSON" in context && "saved draft" in context)
-        assertFalse("tests" in context)
+        assertFalse("unfinished-check-result-6ca" in context)
         assertFalse(records.values.single().decodeToString().contains("secret-key"))
         assertFalse(records.values.single().decodeToString().contains(request.text))
         assertNull(journal.load("chat", "different", request))
