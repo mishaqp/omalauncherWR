@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Létrehozva</string>
+    <string name="eta_changes_changed">Módosítva</string>
+    <string name="eta_changes_deleted">Törölve</string>
+    <string name="eta_changes_reported">Jelentve</string>
+    <string name="eta_changes_unsaved">Nincs mentett verzió. Az összehasonlítás és a visszavonás nem érhető el.</string>
+    <string name="eta_changes_coverage">Csak a rögzített módosítások láthatók. Egyes fájlok hiányozhatnak.</string>
+    <string name="eta_changes_permission">A jelenlegi engedélyekkel nem állítható vissza ez a fájl.</string>
+</resources>

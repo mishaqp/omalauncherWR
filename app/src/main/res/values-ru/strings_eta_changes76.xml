@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Создан</string>
+    <string name="eta_changes_changed">Изменён</string>
+    <string name="eta_changes_deleted">Удалён</string>
+    <string name="eta_changes_reported">Упомянут в отчёте</string>
+    <string name="eta_changes_unsaved">Нет сохранённой версии. Сравнение и отмена недоступны.</string>
+    <string name="eta_changes_coverage">Здесь только зафиксированные изменения. Некоторые файлы могут отсутствовать.</string>
+    <string name="eta_changes_permission">Текущие права не позволяют восстановить файл.</string>
+</resources>

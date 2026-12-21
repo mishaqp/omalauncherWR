@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Dibuat</string>
+    <string name="eta_changes_changed">Diubah</string>
+    <string name="eta_changes_deleted">Dihapus</string>
+    <string name="eta_changes_reported">Dilaporkan</string>
+    <string name="eta_changes_unsaved">Tidak ada versi tersimpan. Perbandingan dan pembatalan tidak tersedia.</string>
+    <string name="eta_changes_coverage">Hanya perubahan yang tercatat yang ditampilkan. Beberapa file mungkin tidak tercantum.</string>
+    <string name="eta_changes_permission">Izin saat ini mencegah pemulihan file ini.</string>
+</resources>

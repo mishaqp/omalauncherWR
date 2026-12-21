@@ -48,6 +48,7 @@ internal data class EtaFileUndoEntry(
     val currentSource: String?,
     val mismatch: EtaHistoryMismatch?,
     val selectAfter: Boolean = currentSource == before,
+    val currentRequestId: String = requestId,
 ) {
     val projectFile get() = name.startsWith('/')
     val created get() = before == null
@@ -55,6 +56,8 @@ internal data class EtaFileUndoEntry(
     val selectedSource get() = if (selectAfter) after else before
     val current get() = mismatch == null && currentSource == selectedSource
     val available get() = mismatch == null && !current
+
+    fun ownedBy(owns: (String) -> Boolean) = owns(requestId) && (requestId == currentRequestId || owns(currentRequestId))
 
     override fun toString() = "EtaFileUndoEntry(token=$token, available=$available)"
 }
@@ -354,7 +357,7 @@ internal class EtaFileUndo(
                 else -> null
             }
             return EtaFileUndoEntry(row.requestId, row.name, row.at, row.token, row.before, row.after,
-                head.token, head.expected, mismatch)
+                head.token, head.expected, mismatch, currentRequestId = head.requestId)
         }
     }
 

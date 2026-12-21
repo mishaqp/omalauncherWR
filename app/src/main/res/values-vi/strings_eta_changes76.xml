@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Đã tạo</string>
+    <string name="eta_changes_changed">Đã thay đổi</string>
+    <string name="eta_changes_deleted">Đã xóa</string>
+    <string name="eta_changes_reported">Đã báo cáo</string>
+    <string name="eta_changes_unsaved">Không có phiên bản đã lưu. Không thể so sánh hoặc hoàn tác.</string>
+    <string name="eta_changes_coverage">Chỉ hiển thị thay đổi đã ghi nhận. Một số tệp có thể không có trong danh sách.</string>
+    <string name="eta_changes_permission">Quyền hiện tại không cho phép khôi phục tệp này.</string>
+</resources>

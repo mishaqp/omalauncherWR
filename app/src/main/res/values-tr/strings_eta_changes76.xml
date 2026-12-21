@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Oluşturuldu</string>
+    <string name="eta_changes_changed">Değiştirildi</string>
+    <string name="eta_changes_deleted">Silindi</string>
+    <string name="eta_changes_reported">Bildirildi</string>
+    <string name="eta_changes_unsaved">Kayıtlı sürüm yok. Karşılaştırma ve geri alma kullanılamıyor.</string>
+    <string name="eta_changes_coverage">Yalnızca kaydedilen değişiklikler gösterilir. Bazı dosyalar eksik olabilir.</string>
+    <string name="eta_changes_permission">Mevcut izinler bu dosyanın geri yüklenmesini engelliyor.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">作成</string>
+    <string name="eta_changes_changed">変更</string>
+    <string name="eta_changes_deleted">削除</string>
+    <string name="eta_changes_reported">報告あり</string>
+    <string name="eta_changes_unsaved">保存済みのバージョンがないため、比較や取り消しはできません。</string>
+    <string name="eta_changes_coverage">記録された変更のみを表示しています。一部のファイルは表示されない場合があります。</string>
+    <string name="eta_changes_permission">現在の権限ではこのファイルを復元できません。</string>
+</resources>

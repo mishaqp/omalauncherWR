@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Vytvořeno</string>
+    <string name="eta_changes_changed">Změněno</string>
+    <string name="eta_changes_deleted">Smazáno</string>
+    <string name="eta_changes_reported">Nahlášeno</string>
+    <string name="eta_changes_unsaved">Chybí uložená verze. Nelze porovnat ani vrátit změny.</string>
+    <string name="eta_changes_coverage">Zobrazeny jsou jen zaznamenané změny. Některé soubory mohou chybět.</string>
+    <string name="eta_changes_permission">Aktuální oprávnění neumožňují obnovu tohoto souboru.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Creato</string>
+    <string name="eta_changes_changed">Modificato</string>
+    <string name="eta_changes_deleted">Eliminato</string>
+    <string name="eta_changes_reported">Segnalato</string>
+    <string name="eta_changes_unsaved">Nessuna versione salvata. Confronto e annullamento non disponibili.</string>
+    <string name="eta_changes_coverage">Sono visibili solo le modifiche registrate. Alcuni file potrebbero mancare.</string>
+    <string name="eta_changes_permission">Le autorizzazioni attuali impediscono il ripristino di questo file.</string>
+</resources>

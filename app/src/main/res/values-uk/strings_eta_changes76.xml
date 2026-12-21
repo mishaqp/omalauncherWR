@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Створено</string>
+    <string name="eta_changes_changed">Змінено</string>
+    <string name="eta_changes_deleted">Видалено</string>
+    <string name="eta_changes_reported">Згадано у звіті</string>
+    <string name="eta_changes_unsaved">Немає збереженої версії. Порівняння та скасування недоступні.</string>
+    <string name="eta_changes_coverage">Показано лише зафіксовані зміни. Деякі файли можуть бути відсутні.</string>
+    <string name="eta_changes_permission">Поточні дозволи не дають змоги відновити цей файл.</string>
+</resources>

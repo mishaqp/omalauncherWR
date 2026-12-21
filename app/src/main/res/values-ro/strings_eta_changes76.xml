@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Creat</string>
+    <string name="eta_changes_changed">Modificat</string>
+    <string name="eta_changes_deleted">Șters</string>
+    <string name="eta_changes_reported">Raportat</string>
+    <string name="eta_changes_unsaved">Nicio versiune salvată. Compararea și anularea nu sunt disponibile.</string>
+    <string name="eta_changes_coverage">Se afișează doar modificările înregistrate. Unele fișiere pot lipsi.</string>
+    <string name="eta_changes_permission">Permisiunile actuale nu permit restaurarea acestui fișier.</string>
+</resources>

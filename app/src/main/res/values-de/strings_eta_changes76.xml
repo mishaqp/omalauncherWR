@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Erstellt</string>
+    <string name="eta_changes_changed">Geändert</string>
+    <string name="eta_changes_deleted">Gelöscht</string>
+    <string name="eta_changes_reported">Gemeldet</string>
+    <string name="eta_changes_unsaved">Keine gespeicherte Version. Du kannst weder vergleichen noch rückgängig machen.</string>
+    <string name="eta_changes_coverage">Du siehst nur erfasste Änderungen. Einige Dateien können fehlen.</string>
+    <string name="eta_changes_permission">Mit den aktuellen Berechtigungen kannst du diese Datei nicht wiederherstellen.</string>
+</resources>

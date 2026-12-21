@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">สร้างแล้ว</string>
+    <string name="eta_changes_changed">เปลี่ยนแปลงแล้ว</string>
+    <string name="eta_changes_deleted">ลบแล้ว</string>
+    <string name="eta_changes_reported">รายงานแล้ว</string>
+    <string name="eta_changes_unsaved">ไม่มีเวอร์ชันที่บันทึกไว้ จึงเปรียบเทียบหรือเลิกทำไม่ได้</string>
+    <string name="eta_changes_coverage">แสดงเฉพาะการเปลี่ยนแปลงที่บันทึกไว้ บางไฟล์อาจไม่ปรากฏ</string>
+    <string name="eta_changes_permission">สิทธิ์ปัจจุบันไม่อนุญาตให้กู้คืนไฟล์นี้</string>
+</resources>

@@ -51,7 +51,8 @@ internal fun EtaFileUndoEntry.timestamp() = DateUtils.formatDateTime(LocalContex
 
 @Composable
 internal fun EtaUndoSheet(model: EtaChatModel, onClose: () -> Unit, onBack: () -> Unit) {
-    key(model, model.sessionId, etaPersonalOwner(model), model.projectWorkspace) {
+    key(model, model.sessionId, model.branchRevision, etaPersonalOwner(model), model.projectWorkspace,
+        model.accessMode, model.accessSelection, EtaPrivacy.revision, model.credentials, model.archAvailable) {
         EtaUndoContent(model, onClose, onBack)
     }
 }
@@ -73,7 +74,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
         confirming = false
         entries = null
         failed = false
-        if (model.running) return@LaunchedEffect
+        if (model.running || model.profileMissing) return@LaunchedEffect
         try {
             val rows = model.undoEntries()
             if (rows.none { it.name == file }) file = null
@@ -97,7 +98,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
     }
 
     fun apply(entry: EtaFileUndoEntry) {
-        if (busy || !confirming || entry != selected || !entry.available || !model.canChooseOptions) return
+        if (busy || !confirming || entry != selected || !model.canRestoreVersion(entry) || !model.canChooseOptions) return
         busy = true
         scope.launch {
             try {
@@ -127,6 +128,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
 
     val byFile = remember(entries) { entries?.groupBy { it.name } }
     val choice = selected
+    val permitted = choice?.let(model::canRestoreVersion) == true
     val versions = file?.let { byFile?.get(it) }
     var changes by remember(choice?.token) { mutableStateOf(false) }
     var preview by remember(choice?.token, choice?.selectAfter) { mutableStateOf(false) }
@@ -172,6 +174,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                 } }
                 when {
                     failed -> item { EtaText(stringResource(R.string.eta_recovery_read_failed), color = etaUi.danger) }
+                    model.profileMissing -> item { EtaText(stringResource(R.string.eta_chat_profile_missing), color = etaUi.danger) }
                     model.running -> item { EtaText(stringResource(R.string.eta_chat_status_running), color = etaUi.secondary) }
                     byFile == null -> item { EtaText(stringResource(R.string.settings_checking), color = etaUi.secondary) }
                     byFile.isEmpty() -> item { EtaText(stringResource(if (model.runtime.linuxRunning) R.string.eta_review_no_files else R.string.eta_undo_empty), color = etaUi.secondary) }
@@ -222,7 +225,7 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                                     size = 14, color = if (remove) etaUi.danger else etaUi.text)
                             }
                             item {
-                                EtaPill(stringResource(choice.actionLabel()), enabled = !busy && model.canChooseOptions,
+                                EtaPill(stringResource(choice.actionLabel()), enabled = !busy && permitted && model.canChooseOptions,
                                     primary = true, modifier = Modifier.fillMaxWidth()) { apply(choice) }
                             }
                             item {
@@ -246,8 +249,9 @@ private fun EtaUndoContent(model: EtaChatModel, onClose: () -> Unit, onBack: () 
                             } else {
                                 item {
                                     when {
-                                        choice.available -> EtaPill(stringResource(choice.actionLabel()), primary = true,
+                                        permitted -> EtaPill(stringResource(choice.actionLabel()), primary = true,
                                             enabled = model.canChooseOptions, modifier = Modifier.fillMaxWidth()) { confirming = true }
+                                        choice.available -> EtaText(stringResource(R.string.eta_changes_permission), color = etaUi.secondary)
                                         choice.current -> EtaText(stringResource(R.string.eta_project_history_current), color = etaUi.success)
                                         else -> EtaText(stringResource(if (choice.mismatch == EtaHistoryMismatch.Disconnected)
                                             R.string.eta_project_history_gap else R.string.eta_undo_conflict), color = etaUi.danger)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">ایجاد شد</string>
+    <string name="eta_changes_changed">تغییر کرد</string>
+    <string name="eta_changes_deleted">حذف شد</string>
+    <string name="eta_changes_reported">گزارش شد</string>
+    <string name="eta_changes_unsaved">نسخه‌ای ذخیره نشده است. مقایسه و لغو تغییر ممکن نیست.</string>
+    <string name="eta_changes_coverage">فقط تغییرات ثبت‌شده نمایش داده می‌شوند. ممکن است برخی فایل‌ها در فهرست نباشند.</string>
+    <string name="eta_changes_permission">مجوزهای فعلی اجازهٔ بازیابی این فایل را نمی‌دهند.</string>
+</resources>

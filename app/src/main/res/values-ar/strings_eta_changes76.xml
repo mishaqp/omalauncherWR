@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">تم الإنشاء</string>
+    <string name="eta_changes_changed">تم التعديل</string>
+    <string name="eta_changes_deleted">تم الحذف</string>
+    <string name="eta_changes_reported">تم الإبلاغ</string>
+    <string name="eta_changes_unsaved">لا توجد نسخة محفوظة. المقارنة والتراجع غير متاحين.</string>
+    <string name="eta_changes_coverage">تظهر التغييرات المسجلة فقط. قد تنقص بعض الملفات.</string>
+    <string name="eta_changes_permission">الأذونات الحالية تمنع استعادة هذا الملف.</string>
+</resources>

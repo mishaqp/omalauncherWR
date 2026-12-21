@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Gemaakt</string>
+    <string name="eta_changes_changed">Gewijzigd</string>
+    <string name="eta_changes_deleted">Verwijderd</string>
+    <string name="eta_changes_reported">Gemeld</string>
+    <string name="eta_changes_unsaved">Geen opgeslagen versie. Vergelijken en ongedaan maken zijn niet beschikbaar.</string>
+    <string name="eta_changes_coverage">Alleen vastgelegde wijzigingen worden getoond. Sommige bestanden kunnen ontbreken.</string>
+    <string name="eta_changes_permission">De huidige rechten staan het herstellen van dit bestand niet toe.</string>
+</resources>

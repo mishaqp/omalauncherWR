@@ -1606,17 +1606,26 @@ internal class EtaChatModel(
         return true
     }
 
-    suspend fun undoEntries(): List<EtaFileUndoEntry> = withinStore { undo.entries(sessionId) }.getOrThrow()
+    internal fun ownsFileTask(requestId: String) = !profileMissing && activeConversationId == sessionId &&
+        etaOwnsFileTask(transcript, requestId, consoleAgent, config?.conversationKey)
+
+    suspend fun undoEntries(): List<EtaFileUndoEntry> =
+        withinStore { undo.entries(sessionId) }.getOrThrow().filter(::canReviewChanges)
 
     suspend fun restoreProjectChanges(entries: List<EtaFileUndoEntry>): EtaGroupRestore {
-        if (!canChooseOptions || entries.isEmpty()) return EtaGroupRestore.Conflict
+        if (!canChooseOptions || !canUndoChanges(entries)) return EtaGroupRestore.Conflict
+        val expected = revision ?: return EtaGroupRestore.Conflict
         val owner = etaPersonalOwner(this)
         val project = projectWorkspace
         saving = true
         return try {
             EtaWorkspaceWrites.mutex.withLock {
-                if (owner != etaPersonalOwner(this) || project != projectWorkspace || running) return@withLock EtaGroupRestore.Conflict
-                withinStore { undo.restoreGroup(sessionId, entries) }.getOrThrow()
+                if (owner != etaPersonalOwner(this) || project != projectWorkspace || running ||
+                    revision != expected || !canUndoChanges(entries)) return@withLock EtaGroupRestore.Conflict
+                withinStore {
+                    if (store.archive.history(sessionId).revision != expected) EtaGroupRestore.Conflict
+                    else undo.restoreGroup(sessionId, entries)
+                }.getOrThrow()
             }
         } finally {
             saving = false
@@ -1624,11 +1633,16 @@ internal class EtaChatModel(
     }
 
     suspend fun restoreWidget(entry: EtaFileUndoEntry): Boolean {
-        if (!canChooseOptions || !entry.available) return false
+        if (!canChooseOptions || !canRestoreVersion(entry)) return false
+        val expected = revision ?: return false
+        val owner = etaPersonalOwner(this)
+        val project = projectWorkspace
         saving = true
         return try {
             EtaWorkspaceWrites.mutex.withLock {
-                withinStore { undo.restore(sessionId, entry) }.getOrThrow()
+                if (owner != etaPersonalOwner(this) || project != projectWorkspace || running ||
+                    revision != expected || !canRestoreVersion(entry)) return@withLock false
+                withinStore { store.archive.history(sessionId).revision == expected && undo.restore(sessionId, entry) }.getOrThrow()
             }
         } finally {
             saving = false

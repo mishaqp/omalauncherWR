@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">Created</string>
+    <string name="eta_changes_changed">Changed</string>
+    <string name="eta_changes_deleted">Deleted</string>
+    <string name="eta_changes_reported">Reported</string>
+    <string name="eta_changes_unsaved">No saved version. Comparison and undo are unavailable.</string>
+    <string name="eta_changes_coverage">Only recorded changes are shown. Some files may be missing.</string>
+    <string name="eta_changes_permission">Current permissions prevent restoring this file.</string>
+</resources>

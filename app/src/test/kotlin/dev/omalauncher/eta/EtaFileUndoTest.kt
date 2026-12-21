@@ -221,6 +221,18 @@ class EtaFileUndoTest {
         assertFalse(history.restore("chat", current.copy(after = "forged")))
     }
 
+    @Test fun switchingToAnOldVersionRequiresOwnershipOfItsCurrentReplacement() {
+        widget.writeText("a")
+        change(history.capture(), "b", "first")
+        change(history.capture(), "c", "second")
+        val older = history.entries("chat").last()
+        assertFalse(older.ownedBy { it == "first" })
+        assertFalse(older.ownedBy { it == "second" })
+        assertTrue(older.ownedBy { it == "first" || it == "second" })
+        assertFalse(history.restore("chat", older.copy(currentRequestId = "first")))
+        assertEquals("c", widget.readText())
+    }
+
     @Test fun preHistoryRowsWithoutCurrentMarkersCanResumeMultipleUndos() {
         widget.writeText("old")
         change(history.capture(), "b", "one")

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_changes_created">已建立</string>
+    <string name="eta_changes_changed">已修改</string>
+    <string name="eta_changes_deleted">已刪除</string>
+    <string name="eta_changes_reported">已回報</string>
+    <string name="eta_changes_unsaved">沒有已儲存的版本，無法比較或復原。</string>
+    <string name="eta_changes_coverage">僅顯示已記錄的變更，部分檔案可能未列出。</string>
+    <string name="eta_changes_permission">目前權限不允許還原此檔案。</string>
+</resources>
