@@ -164,6 +164,35 @@ class EtaApiNetworkTest {
         }
     }
 
+    @Test fun boundedRequestsRetryRecognizedDisconnectsOnlyBeforeVisibleOutput() = runBlocking {
+        val failures = listOf(ProtocolException("unexpected end of stream"), IOException("Premature EOF"),
+            SSLException(SocketException("reset")), EtaResponseFailure(EtaDiagnosticsIssue.StreamInterrupted, "interrupted"))
+        for (failure in failures) {
+            val waits = mutableListOf<Long>()
+            val issues = mutableListOf<EtaDiagnosticsIssue>()
+            var attempts = 0
+            val error = runCatching {
+                AgentModelRetry { waits += it }.complete(request = {
+                    attempts++
+                    throw failure
+                }, onText = {}, onRetry = { retry, _ -> issues += EtaDiagnosticsIssue.fromProviderFailure(retry) })
+            }.exceptionOrNull()
+            assertSame(failure, error)
+            assertEquals(4, attempts)
+            assertEquals(listOf(2000L, 4000L, 8000L), waits)
+            assertEquals(List(3) { EtaDiagnosticsIssue.StreamInterrupted }, issues)
+            for (summary in listOf(false, true)) {
+                val stopped = runCatching {
+                    AgentModelRetry { fail("Unexpected retry") }.complete(request = { emit ->
+                        if (!summary) emit("visible")
+                        throw failure
+                    }, onText = {}, hasVisibleSummary = { summary })
+                }.exceptionOrNull()
+                assertSame(failure, stopped)
+            }
+        }
+    }
+
     private fun droppedStream(body: String, onRead: Boolean = false) = object : ByteArrayInputStream(body.toByteArray()) {
         override fun read(bytes: ByteArray, offset: Int, len: Int): Int {
             val count = super.read(bytes, offset, len)

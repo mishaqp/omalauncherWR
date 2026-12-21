@@ -62,11 +62,11 @@ internal class AgentModelRetry(
                     }
                     is EtaResponseFailure -> when {
                         failure.issue == EtaDiagnosticsIssue.EmptyReply && retries == 0 && !emittedText && !hasVisibleSummary() -> 0L
-                        failure.issue == EtaDiagnosticsIssue.StreamInterrupted && continuous -> 0L
+                        failure.issue == EtaDiagnosticsIssue.StreamInterrupted -> 0L
                         else -> throw failure
                     }
                     is EtaProviderTimeout, is SocketTimeoutException, is SocketException, is UnknownHostException, is EOFException -> 0L
-                    else -> if (continuous && failure.isTransportDisconnect()) 0L else throw failure
+                    else -> if (failure.isTransportDisconnect()) 0L else throw failure
                 }
                 rejectedBeforeOutput = rejectedBeforeOutput && failure is EtaHttpException &&
                     failure.status in REJECTED && !emittedText && !hasVisibleSummary()

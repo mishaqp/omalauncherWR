@@ -183,6 +183,28 @@ class EtaContinuityTest {
         assertEquals("done", history.last().text)
     }
 
+    @Test fun boundedCodexRetryKeepsPriorResultsAndDiscardsAnUnconfirmedCommand() = runBlocking {
+        enabled = false
+        val unfinished = JSONObject().put("type", "response.output_item.done").put("output_index", 0)
+            .put("item", JSONObject().put("type", "function_call").put("call_id", "task-2")
+                .put("name", "arch_run").put("arguments", """{"command":"unconfirmed"}"""))
+        val answer = runTurn { n, emit ->
+            when (n) {
+                1 -> operation()
+                2 -> readEtaCodexResponse("data: $unfinished\n\n".byteInputStream(), onText = emit)
+                else -> text("done")
+            }
+        }
+        assertEquals("done", answer)
+        assertEquals(listOf("once"), calls)
+        assertEquals(listOf(EtaDiagnosticsIssue.StreamInterrupted), retries)
+        assertEquals(3, seen.size)
+        assertEquals(seen[1].toString(), seen[2].toString())
+        assertTrue(seen[2].toString().contains("receipt-unique"))
+        assertFalse(seen[2].toString().contains("unconfirmed"))
+        assertTrue(markers.isEmpty())
+    }
+
     @Test fun rateLimitWithAnExplicitLongWaitIsRespected() = runBlocking {
         val limit = etaHttpFailure(429, object : HttpURLConnection(URI("https://example.invalid").toURL()) {
             override fun connect() = Unit
