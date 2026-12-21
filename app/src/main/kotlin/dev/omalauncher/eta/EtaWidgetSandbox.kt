@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
+import dev.omalauncher.App
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.widgets.render.EmbeddedBrowser
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class EtaWidgetPreview(
     val image: EtaAttachment.Image,
@@ -65,18 +67,19 @@ internal fun etaCompileWidgetDraft(source: String): Program {
     return program
 }
 
-private class EtaDraftDisplay(application: Application) {
-    val rendering = Mutex()
-    val previews = Previews(application)
+internal class EtaDraftDisplay(application: Application) {
+    private val rendering = Mutex()
+    private val previews = Previews(application)
+
+    suspend fun <T> render(block: suspend (Previews) -> T): T = rendering.withLock { block(previews) }
+
+    suspend fun verify(block: suspend (Previews) -> Boolean) = render { renderer ->
+        withTimeoutOrNull(3_500) { block(renderer) } == true
+    }
 }
 
 internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) {
-    private val app = context.applicationContext as Application
-    private val display by lazy {
-        synchronized(EtaDraftDisplay::class.java) {
-            sharedDisplay ?: EtaDraftDisplay(app).also { sharedDisplay = it }
-        }
-    }
+    private val app = context.applicationContext
 
     suspend fun render(source: String, reference: EtaAttachment.Image? = null): EtaWidgetPreview =
         withContext(Dispatchers.Default) { renderChecked(source, etaCompileWidgetDraft(source), reference) }
@@ -88,10 +91,10 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
         }
 
     private suspend fun renderChecked(source: String, program: Program, reference: EtaAttachment.Image?): EtaWidgetPreview = withContext(Dispatchers.IO) {
-        display.rendering.withLock {
+        (app as App).etaDraftDisplay.render { previews ->
             val output = File.createTempFile("owl-draft-", ".png", app.cacheDir)
             try {
-                val background = capture(program, output)
+                val background = capture(program, output, previews)
                 val target = reference?.let { decodeEtaImage(it, 240)?.asAndroidBitmap() }?.let {
                     try { it.sample() } finally { it.recycle() }
                 }
@@ -127,7 +130,7 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
         }
     }
 
-    private suspend fun capture(program: Program, output: File): Int = withContext(Dispatchers.Main.immediate) {
+    private suspend fun capture(program: Program, output: File, previews: Previews): Int = withContext(Dispatchers.Main.immediate) {
         val layout = runtime.widgets.layout
         val grid = layout.grid ?: (layout.columns to 12)
         val cells = if (layout.turned) grid.second to grid.first else grid
@@ -141,14 +144,14 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
             instance.start(this) { true }
             val ready: suspend () -> Unit = { snapshotFlow { instance.loaded() }.first { it } }
             val ok = when (program.kind) {
-                OwlKind.App -> display.previews.renderScreen(spec, instance, width, height, output, ready)
+                OwlKind.App -> previews.renderScreen(spec, instance, width, height, output, ready)
                 OwlKind.Widget -> {
                     val size = program.size ?: (3 to 3)
                     val w = width * size.first.coerceIn(1, cells.first) / cells.first
                     val h = height * size.second.coerceIn(1, cells.second) / cells.second
-                    display.previews.render(spec, instance, size, w, h, output, ready)
+                    previews.render(spec, instance, size, w, h, output, ready)
                 }
-                else -> display.previews.render(spec, instance, cells, width, height, output, ready)
+                else -> previews.render(spec, instance, cells, width, height, output, ready)
             }
             ensureActive()
             failure?.let { error(it) }
@@ -157,10 +160,6 @@ internal class EtaWidgetSandbox(context: Context, private val runtime: Runtime) 
         } finally {
             instance.stop().invoke()
         }
-    }
-
-    private companion object {
-        var sharedDisplay: EtaDraftDisplay? = null
     }
 }
 

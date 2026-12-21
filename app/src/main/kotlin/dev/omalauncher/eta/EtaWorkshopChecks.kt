@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal suspend fun etaTestWorkshopReply(
     check: (String) -> EtaWorkshopChecked,
@@ -39,7 +38,7 @@ internal suspend fun etaTestWorkshopReply(
     val scenarios = checks.scenarios.map { scenario ->
         if (scenario.inconclusive) return@map scenario
         val rendered = try {
-            withTimeoutOrNull(3_500) { render(result.checked, scenario) } == true
+            render(result.checked, scenario)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

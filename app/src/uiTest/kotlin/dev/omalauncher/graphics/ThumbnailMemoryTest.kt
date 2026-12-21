@@ -5,6 +5,14 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import dev.omalauncher.App
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,6 +29,26 @@ import org.robolectric.annotation.GraphicsMode
 @Config(application = App::class, sdk = [37])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ThumbnailMemoryTest {
+    @Test fun etaPreviewsSerializeAndReuseTheRendererAfterCancellation() = runBlocking {
+        val app = RuntimeEnvironment.getApplication() as App
+        val display = app.etaDraftDisplay
+        val first = display.render { it }
+        withTimeout(20_000) {
+            val current = launch(start = CoroutineStart.UNDISPATCHED) {
+                display.render<Unit> { awaitCancellation() }
+            }
+            val waiting = async(start = CoroutineStart.UNDISPATCHED) {
+                app.etaDraftDisplay.verify { first === it }
+            }
+            delay(3_600)
+            assertFalse(waiting.isCompleted)
+            current.cancelAndJoin()
+            assertTrue(waiting.await())
+            assertFalse(display.verify { awaitCancellation() })
+            assertSame(first, display.render { it })
+        }
+    }
+
     @Test fun backgroundTrimReleasesCachedPreviewsWithoutRecyclingVisibleImages() {
         val app = RuntimeEnvironment.getApplication()
         val file = File.createTempFile("wallpaper", ".png", app.cacheDir)

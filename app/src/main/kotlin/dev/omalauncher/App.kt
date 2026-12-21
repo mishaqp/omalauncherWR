@@ -10,6 +10,7 @@ import dev.omalauncher.backup.Backup
 import dev.omalauncher.diagnostics.Area
 import dev.omalauncher.diagnostics.LauncherDiagnostics
 import dev.omalauncher.diagnostics.Signal
+import dev.omalauncher.eta.EtaDraftDisplay
 import dev.omalauncher.graphics.Thumbnails
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.widgets.lang.MeshKernels
@@ -17,6 +18,7 @@ import dev.omalauncher.widgets.render.NativeMeshKernel
 
 class App : Application() {
     val runtime by lazy { Runtime(this) }
+    internal val etaDraftDisplay by lazy { EtaDraftDisplay(this) }
 
     override fun onCreate() {
         super.onCreate()

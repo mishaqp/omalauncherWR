@@ -2,9 +2,9 @@ package dev.omalauncher.eta
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import dev.omalauncher.App
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.Program
-import dev.omalauncher.widgets.render.Previews
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -30,15 +30,12 @@ internal suspend fun withEtaWorkshopPreviewFile(directory: File, capture: suspen
     }
 
 internal object EtaWorkshopVerifier {
-    private var display: Previews? = null
-
     suspend fun render(context: Context, checked: EtaWorkshopChecked, scenario: EtaWorkshopProbeScenario): Boolean =
-        withContext(Dispatchers.IO) {
+        (context.applicationContext as App).etaDraftDisplay.verify preview@{ previews ->
             val size = scenario.frame(checked.program, context.resources.displayMetrics.density)
-            if (size.width.toLong() * size.height > 8_500_000L) return@withContext false
+            if (size.width.toLong() * size.height > 8_500_000L) return@preview false
             withEtaWorkshopPreviewFile(context.cacheDir) { out ->
                 val captured = withContext(Dispatchers.Main.immediate) {
-                    val previews = display ?: Previews(context.applicationContext).also { display = it }
                     val program = checked.program
                     val spec = WidgetSpec(File(out.parentFile, "draft.owl"), program.name, program.page, program.order, program, kind = program.kind)
                     val samples = EtaWorkshopLabData().samples(EtaWorkshopSource.usedBy(program))
