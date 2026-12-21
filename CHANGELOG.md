@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.74 (versionCode 215)
+
+- Start an OWL project from a reference image or a personal installed widget. Preview edits before applying them and keep the original available.
+- Test compiled drafts locally across sizes and sample inputs, repair a failed generation once, and inspect text overflow and possible overlaps.
+- Toggle interactive preview in the editor, select a label by source line and compare rendered versions alongside the existing code diff.
+- Review project token usage when reported by the provider. Recover an interrupted request and its images as a draft without automatically sending it.
+- Merge Omalauncher through ea2a230b, including long presses in widget popups, Romanian localization and store capture fixes.
+
 ## 2.1.0-oml.73.1 (versionCode 214)
 
 - With Unlimited enabled, Eta can continue an interrupted Codex CLI request once in the same live session after Codex exhausts its retries.

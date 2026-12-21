@@ -33,6 +33,31 @@ for the compositor, widgets, startup and Linux runtime.
   from normal logs. Test expiry, process restart, frame sampling, deletion
   and ZIP selection with regular logging both on and off.
 
+## WR.74 · Eta Studio
+
+- Upstream [ea2a230b](https://github.com/SimonSchubert/omalauncher/commit/ea2a230b9f8c6feafee93244ce54b59a221d7e1a)
+  gives OWL popups their own long presses. Preserve `LocalPanelMenuAction`
+  and the optional `LocalTextInspection` hook when merging Render.kt.
+  Only the workshop installs a measurement observer. Keep the Romanian
+  launcher and WR resources in sync.
+- `EtaWorkshopRunner` sends both API and console drafts through
+  `etaTestWorkshopReply`. The two-attempt limit covers compiler and runtime
+  errors together. `EtaWorkshopProbe` uses the real OWL evaluator with a
+  bounded local Host. Treat unsupported samples and timeouts as inconclusive.
+  The interactive lab measures actual label bounds separately. Exercise
+  scrolling, clipped text, frame updates, large fonts and multiple grid sizes.
+- `EtaWorkshopComparePreview` renders both revisions in place with isolated draft
+  instances. Fixed snapshots suppress timers, frame clocks and popup windows.
+  Check the preview and version history with no permissions,
+  no file writes and no retained subscriptions. Test recovery of an interrupted
+  request with missing images, a changed account and a newer draft.
+- Project storage v2 keeps local usage and the original source for personal
+  imports. Old projects get no such metadata. Do not copy usage, the installed
+  target, credentials or grants through backup or remix. Preserve the digest
+  of the source actually compiled by WidgetEngine. Recheck ownership, layout,
+  file identity and persisted data before any write. Test rollback after an
+  external edit and keep the original version accessible through history rotation.
+
 ## WR.73 · OWL Workshop
 
 - Keep creation, local editing and model-assisted revisions behind

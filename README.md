@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`8ea08ac9`](https://github.com/SimonSchubert/omalauncher/commit/8ea08ac9cdf2daf337e6a45879bcb9db20f8bf55). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`ea2a230b`](https://github.com/SimonSchubert/omalauncher/commit/ea2a230b9f8c6feafee93244ce54b59a221d7e1a). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
@@ -213,6 +213,31 @@ Arch on the device. Successful grants persist across chats and restarts.
   The helpers share no additional history or tools. They run in sequence
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
+
+### WR.74 · Eta Studio
+
+Open **Eta → OWL Workshop** and choose a widget, program or game.
+
+- **From an image** attaches a reference and prepares a request. Review the
+  draft and select an image-capable model before sending. You can also start
+  from an offline example or edit a compatible personal home widget. Only a
+  confirmed update in **Preview** changes the installed widget.
+- **OWL checks** runs the compiled logic with local sample inputs in two
+  portrait sizes and one landscape size. Eta can use one repair attempt
+  per generation for compiler or runtime errors. It keeps the previous
+  draft if the repair fails. Inconclusive checks are shown separately.
+- **Label check** looks for truncation and possible overlaps in the displayed
+  OWL text and buttons. Try the other tile sizes from the same sheet.
+  Custom canvas drawings and every possible interaction still need review.
+- In **Edit from screenshot**, tap a label to put its source line in the
+  draft without attaching pixels, or mark an area and attach the image.
+  A suggestion never sends itself.
+- In **Code**, toggle the frame icon to interact with the current valid
+  code using sample data. In **Versions**, compare renders, inspect the
+  source diff and restore a draft. Updates recheck the file and saved fields.
+- Project totals use provider-reported tokens. Missing reports stay unknown.
+  After an interruption use **Recover request as draft** to review the last
+  request and its attachments before sending again.
 
 ### WR.73.1 · Codex connection recovery
 
