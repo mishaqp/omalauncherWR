@@ -27,13 +27,14 @@ class EtaLiveWorkStatusTest {
     @Test fun checkingForASavedReplyNeverSuggestsThatTheTaskIsBeingRepeated() {
         val timing = EtaLocalRunTiming(EtaCodexProgress())
         timing.record(EtaLocalCodexEvent.TurnAccepted, 10)
-        timing.record(EtaLocalCodexEvent.CheckingReply, 15)
+        timing.record(EtaLocalCodexEvent.CheckingReply(EtaCodexFailureCode.ReadFailed), 15)
         val run = EtaRunTelemetry(began = 1, codex = timing.codex)
         assertEquals(EtaLiveWorkStatus.Label(R.string.eta_codex_checking_reply),
             etaLiveWorkStatus(plan, run, listOf(tool), waitingForUser = false, hasVisibleText = true))
         assertEquals(0, timing.retryCount)
         timing.finish(30)
         assertEquals(false, timing.codex?.checkingReply)
+        assertEquals(EtaCodexReplyCheck.Interrupted, timing.codex?.replyCheck)
     }
 
     @Test fun activeToolOverridesThePlanAndTheVisibleReply() {

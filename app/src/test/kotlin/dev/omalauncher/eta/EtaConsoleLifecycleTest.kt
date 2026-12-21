@@ -45,7 +45,7 @@ class EtaConsoleLifecycleTest {
         assertEquals("recovered", ask(runtime))
         assertEquals(1, methods.count { it == "turn/start" })
         assertEquals(1, methods.count { it == "thread/turns/list" })
-        assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
+        assertEquals(EtaCodexFailureCode.TurnTimeout, events.filterIsInstance<EtaLocalCodexEvent.CheckingReply>().single().cause)
     }
 
     @Test fun realReasoningActivitySurvivesLongerThanTheIdleLimit() = exercise("progress") { runtime ->

@@ -660,11 +660,11 @@ internal class EtaLocalCodexRuntime(
         var pendingReceipt: String? = null
         var lastProgress = started
         suspend fun disconnected(reason: String): EtaLocalCodexFailure {
-            val key = if (!visualOnly && pendingReceipt == null && awaitingApproval.isEmpty() &&
-                reason in setOf("process_exited", "io_failed", "write_failed", "turn_timeout")) {
+            val cause = EtaCodexFailureCode.decode(reason)
+            val key = if (!visualOnly && pendingReceipt == null && awaitingApproval.isEmpty() && cause?.canCheckReply == true) {
                 (protocol as? EtaLocalCodexProtocol)?.interruptedTurn()
             } else null
-            if (key != null) withContext(caller) { onEvent(EtaLocalCodexEvent.CheckingReply) }
+            if (key != null && cause != null) withContext(caller) { onEvent(EtaLocalCodexEvent.CheckingReply(cause)) }
             return EtaLocalCodexFailure(reason, readback = key)
         }
         fun startReady() {

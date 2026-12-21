@@ -8,14 +8,32 @@ internal enum class EtaCodexSessionOpen(val wire: String) {
     ColdStart("cold_start"), ColdResume("cold_resume"), Prewarmed("prewarmed"), ReusedThread("reused_thread"),
 }
 
+internal enum class EtaCodexFailureCode(val wire: String, val canCheckReply: Boolean = false) {
+    ProcessExited("process_exited", true), ReadFailed("io_failed", true), WriteFailed("write_failed", true),
+    TurnTimeout("turn_timeout", true), InvalidFrame("invalid_frame"), FrameTooLarge("frame_too_large"),
+    ProtocolError("protocol_error"), ProtocolLimit("protocol_limit"), InitializeFailed("initialize_failed"),
+    TurnFailed("turn_failed");
+
+    companion object {
+        fun decode(value: Any?) = entries.firstOrNull { it.wire == value }
+    }
+}
+
+internal enum class EtaCodexReplyCheck(val wire: String) {
+    Checking("checking"), Found("found"), Unavailable("unavailable"), Interrupted("interrupted"),
+}
+
 internal data class EtaCodexProgress(
     val open: EtaCodexSessionOpen? = null,
     val firstModelActivity: Long? = null,
     val retrying: Boolean = false,
-    val checkingReply: Boolean = false,
     val lastRetryConnection: EtaCodexConnectionError? = null,
     val failureConnection: EtaCodexConnectionError? = null,
-)
+    val failureCode: EtaCodexFailureCode? = null,
+    val replyCheck: EtaCodexReplyCheck? = null,
+) {
+    val checkingReply get() = replyCheck == EtaCodexReplyCheck.Checking
+}
 
 internal data class EtaRunTelemetry(
     val began: Long,
@@ -118,8 +136,8 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                 else if (codex?.retrying == true) codex = codex?.copy(retrying = false)
                 else return false
             }
-            EtaLocalCodexEvent.CheckingReply -> {
-                codex = codex?.copy(retrying = false, checkingReply = true)
+            is EtaLocalCodexEvent.CheckingReply -> {
+                codex = codex?.copy(retrying = false, failureCode = event.cause, replyCheck = EtaCodexReplyCheck.Checking)
             }
             is EtaLocalCodexEvent.TurnRetry -> {
                 retryCount = (retryCount + 1).coerceAtMost(ETA_CODEX_RETRY_COUNT_LIMIT)
@@ -141,10 +159,11 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
                     (event.issue == EtaDiagnosticsIssue.Network || event.issue == null && event.reason == "turn_failed" &&
                         codex?.retrying == true && retryIssue == EtaDiagnosticsIssue.Network)
                 codex = codex?.copy(failureConnection = event.connection)
-                finish(now)
+                finish(now, event.reason)
             }
             is EtaLocalCodexEvent.Done -> {
                 recordReply(event.continuation ?: event.text, now)
+                if (codex?.checkingReply == true) codex = codex?.copy(replyCheck = EtaCodexReplyCheck.Found)
                 finish(now)
             }
             is EtaLocalCodexEvent.Limited -> {
@@ -162,9 +181,16 @@ internal class EtaLocalRunTiming(initialCodex: EtaCodexProgress? = null) {
         updateToolWindow(now)
     }
 
-    fun finish(now: Long) {
+    fun finish(now: Long, failure: String? = null) {
         ended = true
-        if (codex?.retrying == true || codex?.checkingReply == true) codex = codex?.copy(retrying = false, checkingReply = false)
+        codex = codex?.let { state ->
+            val check = when {
+                !state.checkingReply -> state.replyCheck
+                failure == state.failureCode?.wire -> EtaCodexReplyCheck.Unavailable
+                else -> EtaCodexReplyCheck.Interrupted
+            }
+            state.copy(retrying = false, failureCode = state.failureCode ?: EtaCodexFailureCode.decode(failure), replyCheck = check)
+        }
         activeTools.clear()
         updateToolWindow(now)
     }

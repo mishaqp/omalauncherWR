@@ -2850,7 +2850,7 @@ internal class EtaChatModel(
                                 }
                                 is EtaLocalCodexEvent.CodexOpening, EtaLocalCodexEvent.TurnSent,
                                 EtaLocalCodexEvent.ModelActivity -> Unit
-                                EtaLocalCodexEvent.CheckingReply -> {
+                                is EtaLocalCodexEvent.CheckingReply -> {
                                     recoveringReply = true
                                     activeLocalTurn = false
                                     if (pendingSteer != null) {
@@ -3320,7 +3320,7 @@ internal class EtaChatModel(
                 liveReply?.clear()
                 if (localTiming != null) {
                     val now = SystemClock.elapsedRealtime()
-                    localTiming.finish(now)
+                    localTiming.finish(now, localFailure)
                     publishTiming()
                 }
                 activeLocalTurn = false

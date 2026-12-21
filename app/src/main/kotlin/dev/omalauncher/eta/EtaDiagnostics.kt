@@ -196,6 +196,8 @@ internal data class EtaDiagnosticRun(
     val tokens: Long? = null,
     val retryDelay: Long? = null,
     val networkTimeline: List<EtaNetworkSample> = emptyList(),
+    val codexFailureCode: EtaCodexFailureCode? = null,
+    val codexReplyCheck: EtaCodexReplyCheck? = null,
 ) {
     fun networkJson() = networkTimeline.takeIf { cli == EtaConsoleAgent.Codex && it.isNotEmpty() }
         ?.let { JSONArray(it.map(EtaNetworkSample::json)) }
@@ -220,6 +222,8 @@ internal data class EtaDiagnosticRun(
         .putOpt("codex_open", codexOpen?.wire).putOpt("first_model_activity_ms", firstModelActivityMs)
         .putOpt("last_retry_code", lastRetryConnection?.code?.wire).putOpt("last_retry_http_status", lastRetryConnection?.httpStatus)
         .putOpt("failure_code", failureConnection?.code?.wire).putOpt("failure_http_status", failureConnection?.httpStatus)
+        .putOpt("codex_failure_reason", codexFailureCode?.wire?.takeIf { cli == EtaConsoleAgent.Codex })
+        .putOpt("codex_reply_check", codexReplyCheck?.wire?.takeIf { cli == EtaConsoleAgent.Codex && codexFailureCode?.canCheckReply == true })
         .putOpt("network_timeline", networkJson())
 
     companion object {
@@ -242,7 +246,8 @@ internal data class EtaDiagnosticRun(
                 telemetry.cliLaunch.takeIf { cli != null }, stamp(telemetry.filesReady).takeIf { cli != null },
                 etaValidSessionTag(telemetry.sessionTag), telemetry.trace, telemetry.access.takeIf { cli != null },
                 telemetry.round, telemetry.trace?.toolCount ?: telemetry.toolCount, telemetry.reportedTokens.takeIf { telemetry.usageReports > 0 },
-                telemetry.retryAt?.let { (it - now).coerceAtLeast(0) })
+                telemetry.retryAt?.let { (it - now).coerceAtLeast(0) },
+                codexFailureCode = codex?.failureCode, codexReplyCheck = codex?.replyCheck)
         }
 
         fun decode(json: JSONObject): EtaDiagnosticRun? {
@@ -255,6 +260,10 @@ internal data class EtaDiagnosticRun(
             val retries = json.optInt("retry_count", 0).coerceIn(0, ETA_CODEX_RETRY_COUNT_LIMIT)
             val cli = EtaConsoleAgent.entries.firstOrNull { it.bin == json.opt("agent_cli") }
             val codex = cli == EtaConsoleAgent.Codex
+            val failureCode = if (codex) EtaCodexFailureCode.decode(json.opt("codex_failure_reason")) else null
+            val replyCheck = if (failureCode?.canCheckReply == true) {
+                EtaCodexReplyCheck.entries.firstOrNull { it.wire == json.opt("codex_reply_check") }
+            } else null
             fun launch(): EtaConsoleLaunch? {
                 if (cli == null) return null
                 return EtaConsoleLaunch(millis("cli_process_start_ms") ?: return null, millis("cli_acquire_ms") ?: return null,
@@ -287,7 +296,8 @@ internal data class EtaDiagnosticRun(
                 etaValidSessionTag(json.opt("session_tag")), json.optJSONObject("activity")?.let(EtaTraceSnapshot::decode), access(),
                 json.optInt("rounds", 0).coerceAtLeast(0), json.optInt("tools", 0).coerceAtLeast(0),
                 (json.opt("reported_tokens") as? Number)?.toLong()?.takeIf { it >= 0 }, millis("retry_wait_ms"),
-                if (codex) EtaNetworkSample.decode(json.optJSONArray("network_timeline"), elapsed) else emptyList())
+                if (codex) EtaNetworkSample.decode(json.optJSONArray("network_timeline"), elapsed) else emptyList(),
+                failureCode, replyCheck)
         }
     }
 }

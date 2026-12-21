@@ -158,7 +158,7 @@ internal class EtaRunTrace(private val began: Long) {
     fun record(event: EtaLocalCodexEvent, now: Long) {
         when (event) {
             EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted, EtaLocalCodexEvent.TurnActive,
-            EtaLocalCodexEvent.ModelActivity, EtaLocalCodexEvent.CheckingReply, is EtaLocalCodexEvent.TurnRetry,
+            EtaLocalCodexEvent.ModelActivity, is EtaLocalCodexEvent.CheckingReply, is EtaLocalCodexEvent.TurnRetry,
             is EtaLocalCodexEvent.PlanUpdated, is EtaLocalCodexEvent.Approval -> dispatch(now)
             is EtaLocalCodexEvent.Text -> if (event.delta.isNotEmpty()) text(now)
             is EtaLocalCodexEvent.Activity -> event.toolId?.let {

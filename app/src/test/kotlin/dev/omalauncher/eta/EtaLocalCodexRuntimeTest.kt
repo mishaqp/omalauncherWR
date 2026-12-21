@@ -79,12 +79,18 @@ class EtaLocalCodexRuntimeTest {
                     }
                 }
                 assertEquals(listOf(EtaCodexReadback(thread, "current")), accepted)
-                assertEquals(1, events.count { it == EtaLocalCodexEvent.CheckingReply })
+                assertEquals(EtaCodexFailureCode.ProcessExited, events.filterIsInstance<EtaLocalCodexEvent.CheckingReply>().single().cause)
                 assertTrue(events.none { it is EtaLocalCodexEvent.TurnRetry })
+                val timing = EtaLocalRunTiming(EtaCodexProgress())
+                events.forEachIndexed { index, event -> timing.record(event, index.toLong()) }
+                timing.finish(events.size.toLong(), (result.exceptionOrNull() as? EtaLocalCodexFailure)?.reason)
+                assertEquals(EtaCodexFailureCode.ProcessExited, timing.codex?.failureCode)
                 if (scenario == "completed") {
+                    assertEquals(EtaCodexReplyCheck.Found, timing.codex?.replyCheck)
                     assertEquals("saved", result.getOrThrow())
                     assertEquals(EtaLocalCodexEvent.Done("saved"), events.last())
                 } else {
+                    assertEquals(EtaCodexReplyCheck.Unavailable, timing.codex?.replyCheck)
                     assertEquals("process_exited", (result.exceptionOrNull() as EtaLocalCodexFailure).reason)
                     assertFalse(events.any { it is EtaLocalCodexEvent.Done })
                 }

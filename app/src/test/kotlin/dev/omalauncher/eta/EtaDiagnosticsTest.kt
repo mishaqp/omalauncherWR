@@ -328,6 +328,69 @@ class EtaDiagnosticsTest {
         assertNull(EtaDiagnosticsIssue.codexError(JSONObject().put("codexErrorInfo", secret)))
     }
 
+    @Test fun codexKeepsTheOriginalFailureAndReplyCheckEvenWhenTheReplyWasRecovered() {
+        val journal = EtaDiagnosticJournal(MemoryFiles())
+        journal.setRecording(true)
+        for ((index, found) in listOf(true, false).withIndex()) {
+            val timing = EtaLocalRunTiming(EtaCodexProgress())
+            timing.record(EtaLocalCodexEvent.TurnAccepted, 1_050)
+            timing.record(EtaLocalCodexEvent.CheckingReply(EtaCodexFailureCode.WriteFailed), 1_100)
+            if (found) timing.record(EtaLocalCodexEvent.Done("private saved reply"), 1_175)
+            timing.finish(1_200, if (found) null else "write_failed")
+            val outcome = if (found) EtaRunOutcome.Completed else EtaRunOutcome.Failed
+            val run = request.copy(ended = 1_200, outcome = outcome, codex = timing.codex)
+            journal.record(UUID(1, index.toLong()), EtaDiagnosticRun.capture("1", 1, 37, EtaConsoleAgent.Codex, null,
+                run, if (found) null else EtaDiagnosticsIssue.Protocol))
+        }
+        val saved = journal.read().second
+        val archive = unpack(EtaDiagnosticExport(saved.last(), saved))
+        val records = org.json.JSONArray(archive.getValue("recorded-runs.json"))
+        val recovered = records.getJSONObject(0)
+        assertEquals("write_failed", recovered.getString("codex_failure_reason"))
+        assertEquals("found", recovered.getString("codex_reply_check"))
+        assertFalse(recovered.has("issue"))
+        val failed = JSONObject(archive.getValue("last-run.json"))
+        assertEquals("Protocol", failed.getString("issue"))
+        assertEquals("write_failed", failed.getString("codex_failure_reason"))
+        assertEquals("unavailable", failed.getString("codex_reply_check"))
+        assertFalse(archive.values.any { "private" in it })
+    }
+
+    @Test fun codexProtocolReasonsAreExactAndNeverIncludeArbitraryTextOrAnotherAgent() {
+        fun capture(reason: String, agent: EtaConsoleAgent? = EtaConsoleAgent.Codex): JSONObject {
+            val timing = EtaLocalRunTiming(EtaCodexProgress())
+            timing.finish(1_100, reason)
+            return EtaDiagnosticRun.capture("1", 1, 37, agent, null,
+                request.copy(ended = 1_100, outcome = EtaRunOutcome.Failed, codex = timing.codex), EtaDiagnosticsIssue.Protocol).json()
+        }
+        for (reason in listOf("process_exited", "io_failed", "write_failed", "invalid_frame", "frame_too_large",
+                "protocol_error", "protocol_limit", "initialize_failed")) {
+            val json = capture(reason)
+            assertEquals(reason, json.getString("codex_failure_reason"))
+            assertFalse(json.has("codex_reply_check"))
+            assertEquals(EtaDiagnosticsIssue.Protocol, EtaDiagnosticsIssue.fromReason(reason))
+        }
+        val privateReason = "write_failed: private stderr /home/person/request"
+        val old = capture(privateReason)
+        assertFalse(old.has("codex_failure_reason"))
+        assertEquals(EtaDiagnosticsIssue.Protocol, EtaDiagnosticRun.decode(old)?.issue)
+        for (agent in listOf(EtaConsoleAgent.Qwen, null)) {
+            val other = capture("process_exited", agent)
+            assertFalse(other.has("codex_failure_reason"))
+            val forged = other.put("codex_failure_reason", "process_exited").put("codex_reply_check", "found")
+            val clean = requireNotNull(EtaDiagnosticRun.decode(forged)).json()
+            assertFalse(clean.has("codex_failure_reason"))
+            assertFalse(clean.has("codex_reply_check"))
+        }
+        old.put("codex_failure_reason", privateReason).put("codex_reply_check", "private response")
+        val clean = requireNotNull(EtaDiagnosticRun.decode(old)).json()
+        assertFalse(clean.has("codex_failure_reason"))
+        assertFalse(clean.has("codex_reply_check"))
+        assertFalse("private" in clean.toString())
+        val impossible = capture("invalid_frame").put("codex_reply_check", "found")
+        assertFalse(requireNotNull(EtaDiagnosticRun.decode(impossible)).json().has("codex_reply_check"))
+    }
+
     @Test fun appServerErrorsUseStableCodesAndNeverUseTheErrorMessageAsEvidence() {
         fun error(code: Int, data: JSONObject = JSONObject()) = JSONObject().put("code", code)
             .put("message", "serverShuttingDown input_too_large").put("data", data)
