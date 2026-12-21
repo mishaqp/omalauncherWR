@@ -1,0 +1,11 @@
+<resources>
+    <string name="eta_recipe_crash">Oorzaak van een crash onderzoeken</string>
+    <string name="eta_recipe_prompt">Analyseer het probleem met %1$s in de afgelopen %2$s minuten. De gebeurtenissen komen uit WR. Ze zijn niet afkomstig van de geselecteerde app. Maak onderscheid tussen feiten en vermoedens. Wijzig niets.</string>
+    <string name="eta_recipe_parameters">Parameters</string>
+    <string name="eta_recipe_hint">Voeg een veld in of typ {{topic}}. Je kunt maximaal zes verschillende velden gebruiken.</string>
+    <string name="eta_recipe_app">App- of pakketnaam</string>
+    <string name="eta_recipe_events">WR-gebeurtenissen</string>
+    <string name="eta_recipe_privacy">Alleen deze WR-sessie. Gebeurtenissen zijn niet gekoppeld aan specifieke apps. Kies wat je wilt opnemen.</string>
+    <string name="eta_recipe_empty">Geen gebeurtenissen opgenomen</string>
+    <string name="eta_recipe_draft">Controleer het concept voordat je het zelf verstuurt.</string>
+</resources>

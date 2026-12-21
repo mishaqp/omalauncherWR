@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_peers">Twee assistenten</string>
+    <string name="eta_peers_detail">Je huidige bericht en de bijlagen gaan in twee extra verzoeken naar %1$s. Dit kost tokens. De ene assistent onderzoekt het probleem en de andere beoordeelt de oplossing. Alleen de hoofdagent kan hulpmiddelen gebruiken.</string>
+    <string name="eta_peers_prompt">Begin met een nieuw API-verzoek. Voer de taak in, rond openstaand werk af en schakel het hergebruik van eerdere afbeeldingen uit.</string>
+    <string name="eta_peers_failed">Mislukt · %1$d</string>
+</resources>

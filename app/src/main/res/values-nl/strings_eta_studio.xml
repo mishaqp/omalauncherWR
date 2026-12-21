@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_widget">Widget</string>
+    <string name="eta_studio_preview">Voorbeeld</string>
+    <string name="eta_studio_code">Code</string>
+    <string name="eta_studio_versions">Versies</string>
+    <string name="eta_studio_blank">Helemaal opnieuw beginnen</string>
+    <string name="eta_studio_example">Offline een voorbeeld openen</string>
+    <string name="eta_studio_remix">Een kopie maken</string>
+    <string name="eta_studio_old">Het laatste werkende concept wordt getoond</string>
+    <string name="eta_studio_place">Toevoegen aan pagina</string>
+    <string name="eta_studio_placed">Toegevoegd aan startscherm</string>
+    <string name="eta_studio_warning">Wijzigingen hier zijn tijdelijk. Er blijft een miniatuur op dit apparaat staan.</string>
+    <string name="eta_studio_tile">Widget bijwerken</string>
+    <string name="eta_studio_grid">Open het OML-startscherm één keer om het raster te laden.</string>
+    <string name="eta_studio_copy_note">Kopieer de broncode en afbeeldingen zonder het gesprek of de opgeslagen waarden.</string>
+    <string name="eta_studio_conflict">Gebruik de kopieerknop om de geïnstalleerde versie te behouden.</string>
+</resources>

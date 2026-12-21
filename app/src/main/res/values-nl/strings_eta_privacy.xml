@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_privacy_ordinary">Standaard</string>
+    <string name="eta_privacy_developer">Ontwikkelaar</string>
+    <string name="eta_privacy_custom">Aangepast</string>
+    <string name="eta_privacy_tools">Machtigingen voor hulpmiddelen</string>
+    <string name="eta_privacy_share">Widget of terminal delen</string>
+    <string name="eta_privacy_image">Momentopname van widget</string>
+    <string name="eta_privacy_text">Terminaltekst</string>
+    <string name="eta_privacy_layout">Werkruimte bewerken</string>
+    <string name="eta_privacy_notice">In de ontwikkelaarsmodus mogen nieuwe projectbestanden zonder toestemming worden aangemaakt. Voor shellopdrachten, pakketinstallaties en het overschrijven van bestanden is nog steeds goedkeuring nodig. Consoleagents hebben eigen machtigingen.</string>
+    <string name="eta_privacy_approve">Deze bewerking toestaan?</string>
+    <string name="eta_privacy_pick">Kies een zichtbare OWL-widget of een geopende Omaterminal-sessie. Eta leest de geselecteerde terminaltekst of maximaal de laatste 48 regels.</string>
+    <string name="eta_privacy_slot">%1$d · %2$s</string>
+    <string name="eta_privacy_empty">Open eerst een OWL-widget of start Omaterminal.</string>
+    <string name="eta_privacy_review">Controleer of er privégegevens in staan. Als je het concept verzendt, deel je deze kopie met %1$s. Deze kan in de cloud worden verwerkt.</string>
+    <string name="eta_privacy_attach">Toevoegen aan concept</string>
+    <string name="eta_privacy_unavailable">Controleer de zichtbaarheid, machtigingen en limieten voor bijlagen.</string>
+</resources>

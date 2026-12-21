@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_team">Team van agents</string>
+    <string name="eta_team_planning">Planning</string>
+    <string name="eta_team_development">Ontwikkeling</string>
+    <string name="eta_team_testing">Testen</string>
+    <string name="eta_team_review">Beoordeling</string>
+    <string name="eta_team_share">Alleen de onderstaande tekstbestanden delen</string>
+    <string name="eta_team_start">Voer een nieuwe taak in, rond lopend werk af en kies een model voor elke rol.</string>
+    <string name="eta_team_detail">%1$s heeft de leiding. De planner kiest de rollen voor dit verzoek. Elk gekozen model krijgt het bericht en het citaat, zonder afbeeldingen of geschiedenis. De beoordelaar krijgt ook de concepten. Alleen de leider mag hulpmiddelen gebruiken en tests uitvoeren. Er kunnen maximaal vier extra aanroepen zijn die tokens verbruiken.</string>
+</resources>

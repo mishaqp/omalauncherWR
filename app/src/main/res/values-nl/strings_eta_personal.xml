@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_personal_title">Geheugen en opdrachten</string>
+    <string name="eta_personal_user">Account</string>
+    <string name="eta_personal_workspace">Bureaublad</string>
+    <string name="eta_personal_project">Project</string>
+    <string name="eta_personal_commands">Opdrachten</string>
+    <string name="eta_personal_note">Notities</string>
+    <string name="eta_personal_disclosure">Opgeslagen notities worden voor dit bereik naar het model gestuurd. Neem nooit geheime gegevens op. Maak het veld leeg en sla het op om de notitie te verwijderen.</string>
+    <string name="eta_personal_page">Bureaublad %1$d</string>
+    <string name="eta_personal_offline">Offline</string>
+    <string name="eta_personal_import">Notities van WR.64 bekijken</string>
+    <string name="eta_personal_unavailable">Niet beschikbaar voor dit account.</string>
+    <string name="eta_personal_conflict">Elders gewijzigd. Vernieuw eerst.</string>
+    <string name="eta_personal_new">Nieuwe opdracht</string>
+    <string name="eta_personal_local">Lokaal</string>
+    <string name="eta_personal_command">Opdracht</string>
+    <string name="eta_personal_examples">Voer offline uit met development, battery, oml, owl app of een JSON-lijst met acties.</string>
+    <string name="eta_personal_run">Lokaal uitvoeren</string>
+    <string name="eta_personal_pin">Toevoegen aan startscherm</string>
+    <string name="eta_personal_unpin">Van startscherm verwijderen</string>
+    <string name="eta_personal_no_page">Maak eerst een OML-pagina.</string>
+    <string name="eta_personal_remove">%1$s en de bijbehorende snelkoppeling verwijderen?</string>
+    <string name="eta_personal_name">Naam</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_opt_task">Taakbeheer</string>
+    <string name="eta_opt_files">Bestanden en artefacten</string>
+    <string name="eta_opt_tools">Hulpmiddelen</string>
+    <string name="eta_opt_context">Context en geheugen</string>
+    <string name="eta_opt_diagnostics">Diagnose</string>
+</resources>

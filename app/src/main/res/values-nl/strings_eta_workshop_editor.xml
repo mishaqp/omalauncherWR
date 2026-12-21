@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_editor_empty">Typ of plak OWL-code</string>
+    <string name="eta_workshop_editor_save">Concept opslaan</string>
+    <string name="eta_workshop_editor_note">Alleen het concept in de werkplaats wordt gewijzigd.</string>
+    <string name="eta_workshop_editor_version">Versie %1$d</string>
+    <string name="eta_workshop_editor_history">Eerdere versies verschijnen zodra je een wijziging opslaat.</string>
+    <string name="eta_workshop_editor_unchanged">Geen wijzigingen</string>
+    <string name="eta_workshop_editor_limit">Maximaal %1$d KiB aan code</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_access_title">Machtigingen voor %1$s</string>
+    <string name="eta_access_default">Standaardmachtigingen</string>
+    <string name="eta_access_auto">Automatische beoordeling</string>
+    <string name="eta_access_auto_detail">Eta keurt eenvoudige leesverzoeken van de CLI goed en vraagt je om toestemming voor andere verzoeken.</string>
+    <string name="eta_access_read">Alleen lezen</string>
+    <string name="eta_access_read_detail">Analyseer de chat en bijlagen zonder opdrachten uit te voeren of bestanden te bewerken.</string>
+    <string name="eta_access_android">Roottoegang op Android · KernelSU</string>
+    <string name="eta_access_android_detail">De agent kan systeeminstellingen wijzigen en gegevens verwijderen zonder opnieuw toestemming te vragen.</string>
+    <string name="eta_access_scope">Duur</string>
+    <string name="eta_access_task">Eén taak</string>
+    <string name="eta_access_chat">Tot je deze chat verlaat</string>
+    <string name="eta_access_always">Altijd in deze chat</string>
+    <string name="eta_access_grant">Toegang verlenen</string>
+    <string name="eta_access_revoke">Toegang intrekken</string>
+    <string name="eta_access_stop">Stoppen en toegang intrekken</string>
+    <string name="eta_access_warning">Wijzigingen kunnen onomkeerbaar zijn. Als je de toegang in Eta intrekt, behoudt OML de roottoegang in KernelSU.</string>
+    <string name="eta_access_checking">KernelSU en Arch controleren…</string>
+    <string name="eta_access_check_failed">KernelSU of de native versie van Arch is niet beschikbaar. Controleer de roottoegang voor OML en start Arch.</string>
+    <string name="eta_access_log">Machtigingsgeschiedenis</string>
+    <string name="eta_access_granted">Verleend</string>
+    <string name="eta_access_started">Taak gestart</string>
+    <string name="eta_access_tool">Activiteit van hulpmiddelen</string>
+    <string name="eta_access_revoked">Ingetrokken</string>
+    <string name="eta_access_denied">Geweigerd</string>
+    <string name="eta_access_finished">Taak voltooid</string>
+    <string name="eta_access_blocked">Deze toegangsmodus is niet beschikbaar voor deze agent of sessie. Kies andere machtigingen.</string>
+    <string name="eta_access_wait_turn">Er wordt een taak uitgevoerd. Kies nu de machtigingen en bevestig ze zodra de taak is voltooid of je deze stopt.</string>
+    <string name="eta_access_once_hint">Na deze taak gelden de standaardmachtigingen weer.</string>
+    <string name="eta_access_review">Wijzigingen in machtigingen bevestigen of annuleren</string>
+    <string name="eta_device_once">Eenmalig toestaan</string>
+    <string name="eta_device_remember">Altijd voor deze app</string>
+    <string name="eta_device_trusted">Vertrouwde apps</string>
+    <string name="eta_device_root">Volledige roottoegang</string>
+    <string name="eta_device_root_note">Kies een API-account of een consoleagent. Alle modellen van dat account kunnen in algemene chats rootopdrachten uitvoeren en de uitvoer naar de provider sturen zonder opnieuw toestemming te vragen, ook na een herstart. Voor CLI-chats blijven de afzonderlijke machtigingen gelden.</string>
+    <string name="eta_device_explain">Kies bij het eerste verzoek ‘Altijd voor deze app’ om dit Eta-account de app te laten uitlezen en bedienen zonder opnieuw toestemming te vragen. Het gekozen model kan tekst en afbeeldingen uit dit venster ontvangen.</string>
+</resources>

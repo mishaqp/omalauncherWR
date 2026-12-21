@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recovery_files">Laatste controles per bestand</string>
+    <string name="eta_recovery_present">Bestand bestaat · inhoud niet geverifieerd</string>
+    <string name="eta_recovery_copy_path">Pad kopiëren</string>
+    <string name="eta_recovery_recheck">Bestanden opnieuw controleren</string>
+    <string name="eta_access_session_changed">Het account of de rechten zijn gewijzigd terwijl de taak in de wachtrij stond. Controleer de chat voordat je het verzoek opnieuw verstuurt.</string>
+    <string name="eta_files_verified">Geverifieerde bestanden · %1$d</string>
+    <string name="eta_files_changed">Te beoordelen bestanden · %1$d</string>
+    <string name="eta_files_unverified">Ongecontroleerde bestanden · %1$d</string>
+    <string name="eta_retry_after_restart">Hervatten na herstart</string>
+    <string name="eta_retry_after_restart_hint">Probeer bij het heropenen van de chat een tekstverzoek opnieuw als het vóór de start is geweigerd. Alleen zonder roottoegang of bijlagen. De aanbieder kan hiervoor kosten in rekening brengen.</string>
+    <string name="eta_retry_in">Opnieuw proberen over %1$d s</string>
+</resources>

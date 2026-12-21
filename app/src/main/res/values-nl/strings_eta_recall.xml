@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_recall">Uit chats ophalen</string>
+    <string name="eta_recall_info">Kies een fragment uit een andere chat van dit account. Alleen het geselecteerde citaat wordt aan het concept toegevoegd.</string>
+    <string name="eta_count_in">Invoer · %1$d</string>
+    <string name="eta_count_out">Uitvoer · %1$d</string>
+    <string name="eta_count_cache">In cache · %1$d</string>
+    <string name="eta_recall_empty">Geen overeenkomende berichten</string>
+    <string name="eta_recall_share">Alleen het geselecteerde citaat delen met %1$s</string>
+</resources>

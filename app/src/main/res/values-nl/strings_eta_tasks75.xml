@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_task_current">Huidige taak</string>
+    <string name="eta_task_tokens">Gemelde tokens · %1$d</string>
+    <string name="eta_task_timing">Tijdsverloop en activiteit</string>
+    <string name="eta_task_usage">Context en tokens</string>
+    <string name="eta_task_last_report">Laatste verbruiksrapport</string>
+    <string name="eta_task_no_usage">Geen verbruik gemeld</string>
+    <string name="eta_task_last_input">Laatst gemelde invoertokens · %1$d</string>
+</resources>

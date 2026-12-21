@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_changes_title">Wijzigingen per taak</string>
+    <string name="eta_changes_hint">Selecteer de bewerkingen die je ongedaan wilt maken. Andere bestanden blijven ongewijzigd.</string>
+    <string name="eta_changes_locked">Alleen bekijken · niet meer actueel</string>
+    <string name="eta_changes_confirm">Wijzigingen ongedaan maken (%1$d)</string>
+    <string name="eta_changes_confirm_note">Nieuwe bestanden worden verwijderd. De overige geselecteerde bestanden worden hersteld naar de staat van vóór de taak.</string>
+    <string name="eta_changes_partial">Sommige wijzigingen konden niet ongedaan worden gemaakt. Controleer de bestanden handmatig.</string>
+</resources>

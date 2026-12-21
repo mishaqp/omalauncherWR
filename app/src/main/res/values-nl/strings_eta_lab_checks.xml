@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_checks">OWL-controles</string>
+    <string name="eta_studio_checks_note">De logica wordt lokaal gecontroleerd met voorbeeldgegevens. Probeer gebaren uit en bekijk de vormgeving in het voorbeeld.</string>
+    <string name="eta_studio_steps">Stappen: %1$d</string>
+    <string name="eta_studio_fix">De gemelde problemen oplossen</string>
+    <string name="eta_studio_line">Het element op regel %1$d bewerken</string>
+    <string name="eta_studio_reference">Vanuit een afbeelding</string>
+    <string name="eta_studio_reference_request">Gebruik deze afbeelding als visueel voorbeeld. Zorg dat de bedieningselementen werken.</string>
+    <string name="eta_studio_recover">Verzoek als concept herstellen</string>
+    <string name="eta_studio_full">Maak ruimte vrij in het concept om de suggestie toe te voegen.</string>
+</resources>

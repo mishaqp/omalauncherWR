@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_review_project">Chatproject</string>
+    <string name="eta_review_check">Resultaten controleren</string>
+    <string name="eta_review_scope">Wijzigingen die in deze chat zijn opgeslagen voor OWL en voor kleine Arch-tekstbestanden die via arch_write_file zijn geschreven.</string>
+    <string name="eta_review_no_files">Geen bestanden geregistreerd.</string>
+    <string name="eta_review_written">Geschreven</string>
+    <string name="eta_review_compiled">Gecompileerd</string>
+    <string name="eta_review_invalid">Compilatie mislukt</string>
+    <string name="eta_review_no_page">Niet op een pagina</string>
+    <string name="eta_review_preview_blocked">Voor deze versie is geen veilig voorbeeld beschikbaar.</string>
+    <string name="eta_review_preview_note">Interactief voorbeeld met testgegevens. Wijzigingen worden niet opgeslagen.</string>
+</resources>

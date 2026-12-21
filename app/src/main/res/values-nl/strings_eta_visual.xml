@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_visual_title">Labelcontrole</string>
+    <string name="eta_visual_scope">Controleert de zichtbare labels van Text en Button in dit voorbeeld. De posities geven de regel en kolom in de broncode aan. Overlap kan opzettelijk zijn.</string>
+    <string name="eta_visual_scan">Alle formaten controleren</string>
+    <string name="eta_visual_counts">Gemeten labels %1$d · Waarschuwingen %2$d</string>
+    <string name="eta_visual_clipped">%1$s · Tekst is afgesneden</string>
+    <string name="eta_visual_ellipsis">%1$s · Tekst eindigt op een beletselteken</string>
+    <string name="eta_visual_overlap">%1$s en %2$s · Labels overlappen mogelijk</string>
+</resources>

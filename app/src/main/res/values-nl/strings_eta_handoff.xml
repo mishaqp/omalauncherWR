@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_handoff_original">Oorspronkelijke chat</string>
+    <string name="eta_handoff_return">Antwoord terugbrengen</string>
+    <string name="eta_handoff_review_return">Controleer de tekst. Deze wordt als onverstuurd concept in de oorspronkelijke chat geopend.</string>
+    <string name="eta_handoff_busy">De oorspronkelijke chat moet klaar zijn en mag geen actieve taken, concepten of bijlagen bevatten.</string>
+</resources>

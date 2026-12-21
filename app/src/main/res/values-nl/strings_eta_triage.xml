@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_triage_why">Waarom werkt het niet?</string>
+    <string name="eta_triage_start_arch">Arch starten</string>
+    <string name="eta_triage_account">Controleer je account en je toegang tot het model.</string>
+    <string name="eta_triage_record">Probleem vastleggen · 5 min</string>
+    <string name="eta_triage_note">Registreert maximaal 5 minuten lang de activiteit van OML en Eta en vervangt de vorige opname. De instellingen voor gewone logboeken blijven ongewijzigd.</string>
+    <string name="eta_triage_attach">Probleemopname bijvoegen</string>
+</resources>

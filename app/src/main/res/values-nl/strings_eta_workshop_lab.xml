@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_lab_size">Voorbeeldgrootte</string>
+    <string name="eta_workshop_lab_live">Livegegevens</string>
+    <string name="eta_workshop_lab_test">Testgegevens</string>
+    <string name="eta_workshop_lab_hint">Probeer hier verschillende testwaarden. De geïnstalleerde versie gebruikt livegegevens.</string>
+    <string name="eta_workshop_lab_level">Batterijniveau</string>
+    <string name="eta_workshop_lab_temperature">Temperatuur</string>
+    <string name="eta_workshop_lab_charging">Bezig met opladen</string>
+    <string name="eta_workshop_lab_time">Tijd</string>
+    <string name="eta_workshop_lab_tilt">Kanteling</string>
+    <string name="eta_workshop_lab_playing">Wordt afgespeeld</string>
+    <string name="eta_workshop_lab_position">Voortgang van het nummer</string>
+    <string name="eta_workshop_lab_android">Android-versie</string>
+</resources>

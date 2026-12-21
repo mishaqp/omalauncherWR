@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diff_show_context">Ongewijzigde regels tonen · %1$d</string>
+    <string name="eta_diff_hide_context">Ongewijzigde regels verbergen · %1$d</string>
+    <string name="eta_result_details">Details tonen</string>
+    <string name="eta_result_less">Minder tonen</string>
+    <string name="eta_result_no_output">Geen uitvoer vastgelegd</string>
+    <string name="eta_result_task_changes">Wijzigingen voor deze taak</string>
+    <string name="eta_result_exit">Afsluitcode %1$d</string>
+    <string name="eta_result_timeout">Time-out</string>
+    <string name="eta_result_copy">Resultaat kopiëren</string>
+</resources>

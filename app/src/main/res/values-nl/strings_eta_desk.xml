@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_desk_value">Inhoud</string>
+    <string name="eta_desk_width">Breedte</string>
+    <string name="eta_desk_kind">Type</string>
+    <string name="eta_desk_new">Nieuwe pagina</string>
+    <string name="eta_desk_web">Webpagina</string>
+    <string name="eta_desk_name">Naam</string>
+    <string name="eta_desk_height">hoogte</string>
+    <string name="eta_desk_shortcut">Snelkoppeling</string>
+    <string name="eta_desk_profile">Profiel</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_api_custom">Aangepaste server (OpenAI-compatibel)</string>
+    <string name="eta_api_base_url">Basis-URL van de API</string>
+    <string name="eta_api_base_hint">Gebruik een vertrouwd HTTPS-adres zoals https://example.com/v1. Probeer voor een server op deze telefoon http://127.0.0.1:8080/v1. De sleutel is optioneel.</string>
+    <string name="eta_api_bad_url">Controleer de URL. Gebruik HTTPS of, op deze telefoon, HTTP. Laat sleutels en queryparameters weg.</string>
+    <string name="eta_api_load_models">Modellen laden</string>
+    <string name="eta_api_loading_models">Modellen laden…</string>
+    <string name="eta_api_no_models">De server heeft geen modellen teruggestuurd. Je kunt zelf een model-ID invoeren.</string>
+    <string name="eta_api_models_failed">Kan de lijst niet laden. Controleer de URL en de verbinding of voer zelf een model-ID in.</string>
+    <string name="eta_api_models_auth">Controleer de API-sleutel en je toegang tot de modellenlijst.</string>
+    <string name="eta_api_models_limit">De server beperkt het aantal aanvragen. Probeer het later opnieuw of voer zelf een model-ID in.</string>
+    <string name="eta_api_saved_hosts">Opgeslagen servers</string>
+    <string name="eta_api_forget_host">Deze server vergeten</string>
+    <string name="eta_api_no_progress">De taak is gepauzeerd omdat meerdere stappen geen nieuwe resultaten opleverden. Controleer de laatste stap voordat je doorgaat.</string>
+</resources>

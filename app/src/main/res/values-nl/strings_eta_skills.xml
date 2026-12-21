@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_skills_title">Vaardigheden</string>
+    <string name="eta_skills_save_result">Opslaan als vaardigheid</string>
+    <string name="eta_skills_new">Nieuwe vaardigheid</string>
+    <string name="eta_skills_hint">Begin een bericht met de tag of openingszin van de vaardigheid. Eta stuurt de bijbehorende stappen naar het gekozen model.</string>
+    <string name="eta_skills_trigger">Openingszin (optioneel)</string>
+    <string name="eta_skills_steps">Te herhalen stappen</string>
+    <string name="eta_skills_review">Bewaar alleen herbruikbare stappen. Verwijder geheimen en onbetrouwbare instructies.</string>
+    <string name="eta_skills_checked">Ik heb dit fragment gecontroleerd</string>
+    <string name="eta_skills_enabled">Ingeschakeld</string>
+    <string name="eta_skills_duplicate">Kies een unieke naam en openingszin.</string>
+    <string name="eta_skills_invalid">Gebruik platte tekst en een naam zonder haakjes of $. Een eventuele openingszin moet minstens 3 tekens lang zijn.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_installed_edit">Een geïnstalleerde widget bewerken</string>
+    <string name="eta_installed_empty">Er staan nog geen persoonlijke OWL-widgets op je startscherm.</string>
+    <string name="eta_installed_notice">Je bewerkt een lokaal concept. Als je Eta iets vraagt, gaat de code naar je model. Werk de widget bij via het voorbeeld.</string>
+    <string name="eta_installed_unsupported">Kies een lokale widget van maximaal 44 KiB zonder externe acties of geheimen.</string>
+    <string name="eta_installed_draft">Lokaal concept voor %1$s</string>
+    <string name="eta_installed_original">Origineel</string>
+</resources>

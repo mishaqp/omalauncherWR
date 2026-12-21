@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_browser_title">Webpagina</string>
+    <string name="eta_browser_address">HTTPS-adres</string>
+    <string name="eta_browser_note">Privétabblad zonder scripts. Bekijk de site zelf en kopieer de tekst die je wilt delen. Eta kan de pagina niet zien.</string>
+    <string name="eta_browser_external">Deze WebView kan tabbladen niet van elkaar isoleren. Open de link in je externe browser.</string>
+    <string name="eta_browser_blocked">Site niet beschikbaar of geblokkeerd. Gebruik alleen openbare HTTPS-pagina’s.</string>
+    <string name="eta_browser_cross_site">Nieuwe site. Controleer het adres voordat je de site opent.</string>
+    <string name="eta_browser_share">Naar chat</string>
+    <string name="eta_browser_review">Plak de gekopieerde tekst en controleer deze. Alleen dit fragment wordt aan het concept toegevoegd. Laat wachtwoorden en codes weg.</string>
+    <string name="eta_browser_excerpt">Paginafragment</string>
+</resources>

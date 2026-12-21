@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_control_pause">Pauzeren</string>
+    <string name="eta_control_take">Ik neem het over</string>
+    <string name="eta_control_resume">Hervatten</string>
+    <string name="eta_control_finishing">Huidige actie afronden</string>
+    <string name="eta_control_paused">Gepauzeerd</string>
+    <string name="eta_control_manual">Jij hebt de controle</string>
+    <string name="eta_control_pending">Je wijziging wordt verstuurd zodra je de taak hervat.</string>
+    <string name="eta_control_edit">Plan bewerken</string>
+    <string name="eta_control_revise">Voer alleen deze resterende stappen uit, in de aangegeven volgorde. Herhaal geen voltooid werk.</string>
+    <string name="eta_control_edit_help">Bewerk of verwijder de resterende stappen of wijzig de volgorde. De huidige stap blijft op zijn plaats.</string>
+    <string name="eta_control_no_steps">Er zijn geen stappen meer. Vat het resultaat samen zonder nieuwe acties te starten.</string>
+    <string name="eta_control_stale">Het plan is gewijzigd. Open het opnieuw om het te bewerken.</string>
+    <string name="eta_control_up">Omhoog</string>
+    <string name="eta_control_down">Omlaag</string>
+    <string name="eta_control_plan">Taakplan</string>
+    <string name="eta_control_tokens">Gemelde tokens · %1$d · Antwoorden met verbruiksgegevens · %2$d</string>
+    <string name="eta_control_unsent">De wijziging is niet verstuurd. Controleer de chat voordat je het opnieuw probeert.</string>
+    <string name="eta_control_execution">Taakuitvoering</string>
+    <string name="eta_control_unlimited_hint">Probeer het bij tijdelijke fouten automatisch opnieuw en laat lange API-antwoorden automatisch doorgaan. Extra verzoeken kunnen meer kosten. De rechten blijven gelijk.</string>
+    <string name="eta_control_manager">Taakbeheer</string>
+    <string name="eta_control_adaptive">Adaptief</string>
+    <string name="eta_control_personal">Chat en geheugen</string>
+    <string name="eta_control_entries">Snelkoppelingen van het startscherm</string>
+    <string name="eta_control_help">Waarmee kan ik je helpen?</string>
+    <string name="eta_control_browser">Browser openen</string>
+    <string name="eta_control_no_browser">Geen browser beschikbaar</string>
+    <string name="eta_control_models">Modellen</string>
+    <string name="eta_control_revised">Plan bijgewerkt</string>
+</resources>

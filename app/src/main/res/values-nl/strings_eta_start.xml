@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_start_quick">Snelle acties</string>
+    <string name="eta_start_desktop">Bureaublad maken</string>
+    <string name="eta_start_project">Project verkennen</string>
+    <string name="eta_start_project_prompt">Bekijk de structuur van het huidige project en leg uit waar ik kan beginnen. Wijzig geen bestanden.</string>
+    <string name="eta_start_widget">OWL-widget maken</string>
+    <string name="eta_start_terminal">Terminal openen</string>
+    <string name="eta_start_show">Tonen</string>
+    <string name="eta_start_hide">Verbergen</string>
+</resources>

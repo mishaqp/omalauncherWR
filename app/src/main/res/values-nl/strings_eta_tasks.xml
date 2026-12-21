@@ -1,0 +1,8 @@
+<resources>
+    <string name="eta_tasks_queued">In de wachtrij</string>
+    <string name="eta_tasks_limit">Gelijktijdige taken</string>
+    <string name="eta_tasks_unlimited">Onbeperkt</string>
+    <string name="eta_tasks_adaptive">Eta past het aantal gelijktijdige taken aan het beschikbare geheugen aan. Consolesessies met schrijftoegang worden één voor één uitgevoerd.</string>
+    <string name="eta_tasks_empty">Nog geen taken voor dit account.</string>
+    <string name="eta_tasks_redraft">Nieuw concept</string>
+</resources>

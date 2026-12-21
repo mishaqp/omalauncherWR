@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_followup_now">Nu verduidelijken</string>
+    <string name="eta_followup_after">Na deze beurt</string>
+    <string name="eta_followup_full">De wachtrij is vol. Je bericht staat nog in het invoerveld.</string>
+</resources>

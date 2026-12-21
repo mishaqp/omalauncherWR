@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_workshop_title">OWL-werkplaats</string>
+    <string name="eta_workshop_program">Programma</string>
+    <string name="eta_workshop_game">Spel</string>
+    <string name="eta_workshop_new">Nieuw project</string>
+    <string name="eta_workshop_prompt">Beschrijf wat je wilt maken of wijzigen…</string>
+    <string name="eta_workshop_generate">Concept maken</string>
+    <string name="eta_workshop_preview">Voorbeeld uitproberen</string>
+    <string name="eta_workshop_publish">Aan appmenu toevoegen</string>
+    <string name="eta_workshop_update">Bijwerken in appmenu</string>
+    <string name="eta_workshop_added">Opgeslagen in het appmenu</string>
+    <string name="eta_workshop_checked">OWL %1$d · compilercontrole geslaagd</string>
+    <string name="eta_workshop_repair">Herstellen na een compilercontrole…</string>
+    <string name="eta_workshop_preview_note">Probeer de bediening hier uit. Gegevens uit het voorbeeld worden niet opgeslagen.</string>
+    <string name="eta_workshop_projects">Projecten</string>
+    <string name="eta_workshop_attach_screenshot">Schermafbeelding in de chat</string>
+    <string name="eta_workshop_attach_asset">Afbeelding voor het project</string>
+    <string name="eta_workshop_restore">Vorig concept herstellen</string>
+    <string name="eta_workshop_restore_note">De app in het menu verandert pas als je de update in het voorbeeld bevestigt.</string>
+    <string name="eta_workshop_restored">Vorig concept hersteld</string>
+    <string name="eta_workshop_edit_preview">Bewerken via voorbeeld</string>
+    <string name="eta_workshop_edit_hint">Markeer het gebied dat je wilt wijzigen of voeg het hele voorbeeld toe.</string>
+    <string name="eta_workshop_edit_attach">Aan concept toevoegen</string>
+</resources>

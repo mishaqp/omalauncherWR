@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_view_changes">wijzigingen</string>
+    <string name="eta_elapsed_ms">%1$d ms</string>
+    <plurals name="eta_steps_done">
+        <item quantity="one">%1$d actie voltooid</item>
+        <item quantity="other">%1$d acties voltooid</item>
+    </plurals>
+</resources>

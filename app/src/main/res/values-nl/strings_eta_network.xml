@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_network_waiting">Wachten op hervatting</string>
+    <string name="eta_network_requested">Automatisch hervatten aangevraagd</string>
+    <string name="eta_network_completed">Voltooid na automatisch hervatten</string>
+    <string name="eta_network_stopped">Automatisch hervatten gestopt</string>
+    <string name="eta_network_changed">Netwerk gewijzigd</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_tasks_active">Actief</string>
+    <string name="eta_tasks_history">Geschiedenis</string>
+    <string name="eta_tasks_idle">Geen actieve taken</string>
+</resources>

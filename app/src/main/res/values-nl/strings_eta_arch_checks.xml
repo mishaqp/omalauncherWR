@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_arch_check_output">Actief · %1$s · uitvoer %2$s</string>
+</resources>

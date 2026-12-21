@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_surface_name">Eta</string>
+    <string name="eta_surface_bar">Eta-knop in de launcherbalk</string>
+    <string name="eta_surface_hold">Eta in het menu bij lang indrukken op het startscherm</string>
+    <string name="eta_surface_search">Vraag het Eta bij het zoeken naar apps</string>
+    <string name="eta_surface_button">Zwevende knop</string>
+    <string name="eta_surface_edge">Veeg vanaf de rechtergreep naar binnen</string>
+    <string name="eta_surface_quick">Opdrachtregel boven de launcherbalk</string>
+    <string name="eta_surface_mono">Monochrome panelen</string>
+    <string name="eta_surface_detail">Zoeken blijft lokaal. Met Vraag het Eta kopieer je de zoekopdracht naar een concept. Controleer het voordat je het verzendt.</string>
+    <string name="eta_surface_ask">Vraag het Eta</string>
+    <string name="eta_surface_app">Geselecteerde app · %1$s</string>
+    <string name="eta_surface_tasks">Taken</string>
+    <string name="eta_surface_tools">Werkruimte</string>
+    <string name="eta_surface_expand">Volledige chat</string>
+    <string name="eta_surface_entry">Bericht…</string>
+    <string name="eta_surface_command">Stel Eta een vraag of voer een opdracht uit</string>
+    <string name="eta_surface_files">Bestanden · %1$d</string>
+    <string name="eta_surface_review">Controleren in de volledige chat</string>
+    <string name="eta_surface_context">Controleer het concept en de bijlagen in de volledige chat voordat je ze verzendt.</string>
+</resources>

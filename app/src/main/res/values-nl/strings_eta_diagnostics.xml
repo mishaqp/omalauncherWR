@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_diagnostics_title">Taakdiagnose</string>
+    <string name="eta_diagnostics_logs">Uitvoeringen doorlopend vastleggen</string>
+    <string name="eta_diagnostics_logs_detail">Bewaar de laatste %1$d uitvoeringen op dit apparaat. Als je de registratie uitzet, blijven eerdere gegevens bewaard en komen er geen nieuwe bij.</string>
+    <string name="eta_diagnostics_include_logs">Opgeslagen logboeken opnemen (%1$d)</string>
+    <string name="eta_diagnostics_privacy">Het ZIP-bestand bevat versies, statussen, foutcodes, tijdmetingen, categorieën van hulpmiddelen en een pseudonieme sessiecode. Berichten, opdrachten en paden worden weggelaten.</string>
+    <string name="eta_diagnostics_preview">Inhoud van het ZIP-bestand bekijken</string>
+    <string name="eta_diagnostics_empty">Nog geen diagnostische gegevens over uitvoeringen.</string>
+    <string name="eta_diagnostics_share">ZIP-bestand delen</string>
+    <string name="eta_diagnostics_read_failed">Kan de diagnostische gegevens niet lezen.</string>
+    <string name="eta_diagnostics_write_failed">Kan het diagnoselogboek niet bijwerken.</string>
+    <string name="eta_diagnostics_share_failed">Kan het ZIP-bestand met diagnostische gegevens niet delen.</string>
+    <string name="oml_debug_title">OML-diagnose</string>
+    <string name="oml_debug_files">Gebeurtenissen in de launcher en systeemstatus</string>
+    <string name="oml_debug_persist">OML-logboeken bewaren na opnieuw opstarten</string>
+    <string name="oml_debug_policy">Maximaal 512 gebeurtenissen per sessie. Bij registratie worden ook frametijden vastgelegd. Als je de registratie uitzet, worden opgeslagen OML-logboeken gewist. Scherminhoud, invoer en appnamen worden niet vastgelegd.</string>
+    <string name="oml_debug_past">Eerdere sessies en redenen voor afsluiten door Android opnemen</string>
+    <string name="oml_debug_clear">OML-logboeken wissen</string>
+    <string name="oml_debug_task">Diagnostische gegevens van Eta opnemen</string>
+</resources>

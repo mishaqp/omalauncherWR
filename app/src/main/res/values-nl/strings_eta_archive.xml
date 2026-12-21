@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_archive_title">Archieven</string>
+    <string name="eta_archive_open">Kies een ZIP-, TAR- of TAR.GZ-bestand</string>
+    <string name="eta_archive_attach">Dit deel bijvoegen</string>
+    <string name="eta_archive_done">Geen items meer</string>
+    <string name="eta_archive_changed">Het archief is gewijzigd. Kies het opnieuw om van voren af aan te beginnen.</string>
+    <string name="eta_archive_skipped">Overgeslagen · niet-ondersteund item</string>
+    <string name="eta_archive_entry_large">Overgeslagen · de tekst is te groot</string>
+    <string name="eta_archive_attach_failed">Dit deel kon niet in het concept worden opgeslagen.</string>
+</resources>

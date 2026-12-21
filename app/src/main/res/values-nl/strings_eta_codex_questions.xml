@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_codex_question_required">Codex wacht op je antwoord</string>
+    <string name="eta_codex_question_optional">Vraag van Codex · optioneel</string>
+</resources>
