@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -52,11 +57,14 @@ internal fun PromptBarSection(bar: PromptBarSettings) {
     if (!enabled) return
     val context = LocalContext.current
     val custom = bar.custom
-    if (custom != null) PromptBarSample(custom)
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (custom != null && !editing) PromptBarSample(custom)
     FlowRow(Modifier.fillMaxWidth()) {
+        BracketAction(stringResource(R.string.bar_edit), Palette.accent, Modifier.testTag("bar_edit")) { editing = true }
         BracketAction(stringResource(R.string.prompt_bar_ask), Palette.accent) {
             context.startActivity(EtaChatActivity.promptBarIntent(context))
         }
         if (custom != null) BracketAction(stringResource(R.string.prompt_bar_restore), Palette.muted) { bar.applyStyle(null) }
     }
+    if (editing) BarEditor(bar) { editing = false }
 }
