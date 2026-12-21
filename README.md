@@ -214,6 +214,19 @@ Arch on the device. Successful grants persist across chats and restarts.
   if no second slot is available. The main agent checks their suggestions
   and produces one reply.
 
+### WR.73.1 · Codex connection recovery
+
+With **Settings → Task execution → Unlimited** enabled, Eta can wait up
+to two minutes for connectivity after Codex CLI exhausts its own retries.
+Eta checks the live session and saved turn before asking Codex to continue
+once in the same thread. It does not resend the original text or attachments.
+If a reply or tool has started, the session changed or the outcome is
+unclear, review the paused task before continuing. This extra request
+can cost tokens.
+
+Open **Task diagnostics** to check connection changes and errors around
+the interruption. The network timeline omits network names and addresses.
+
 ### WR.73 · OWL Workshop
 
 Open **Eta → OWL Workshop**. Choose a widget, program or game. Try the
@@ -295,7 +308,7 @@ installed app names and touch coordinates.
 
 ### Updating WR
 
-WR.73 is a build candidate. To install WR.71 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.71/Omalauncher-OML-2.1.0-oml.71-arm64-v8a.apk)
+To install WR.73.1 manually, download the [signed FOSS ARM64 APK](https://github.com/mishaqp/omalauncherWR/releases/download/oml/signed-v2.1.0-oml.73.1/Omalauncher-OML-2.1.0-oml.73.1-arm64-v8a.apk)
 and install it over the previous WR without clearing data.
 
 From WR.66.1 open **Settings → WR updates**. Tap the channel to switch

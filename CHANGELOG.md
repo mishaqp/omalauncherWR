@@ -4,6 +4,12 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.73.1 (versionCode 214)
+
+- With Unlimited enabled, Eta can continue an interrupted Codex CLI request once in the same live session after Codex exhausts its retries.
+- Keep requests paused if a reply or tool has started, permissions changed or the outcome is uncertain. Check the saved turn before continuing.
+- Review recent connection changes and failure types in task diagnostics without recording network names, addresses or message contents.
+
 ## 2.1.0-oml.73 (versionCode 213)
 
 - Create OWL widgets, apps and games from the workshop gallery. Start with an offline example, edit with Eta or make a separate copy with its own images.
