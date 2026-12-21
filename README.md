@@ -1,6 +1,6 @@
 # Omalauncher WR · OML + Eta
 
-The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`ea2a230b`](https://github.com/SimonSchubert/omalauncher/commit/ea2a230b9f8c6feafee93244ce54b59a221d7e1a). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`e6d6f89a`](https://github.com/SimonSchubert/omalauncher/commit/e6d6f89af29185e6e491145472749f80a6fcc2cf). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the

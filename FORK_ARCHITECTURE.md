@@ -5,6 +5,29 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.76 checks and recovery
+
+- The Dutch resources, voice strings and stock OWL examples come from upstream.
+  WR keeps its own package, updater, signing key and distribution assets.
+- `EtaRoutesStorage` keeps role choices, optional input prices and an OWL
+  image preference in private storage per owner. Only planning and testing
+  can use a cheaper assigned model. This requires explicit prices in the same
+  currency, an opt-in and confirmation of recipients on the team sheet.
+- `EtaTeamJournal` keeps a checkpoint for the last team turn in a chat.
+  Match owner, request, prompt and selected text files before manual retry.
+  Never replay the leader, tools or successful helpers on reopening a chat.
+  An idle warning after two minutes is informational. A network change
+  alone does not establish that the provider resumed sending content.
+- `EtaTaskFileChanges` distinguishes a reported path from a saved version.
+  Require the same account, request, revision, current content and permissions
+  before restoring. Branches contain visible conversation text only.
+- `EtaWorkshopSession` saves unsent text per project. `EtaWorkshopVerifier`
+  checks previews at three sizes with sample data. The ordinary `owl_write`
+  receipt reports isolated runtime checks separately from actual rendering.
+- Run `./gradlew -PetaUiTests=true :app:testFossDebugUnitTest --tests '*EtaComposeUiTest'`
+  separately after the regular tests. It uses Robolectric API 37 and native
+  graphics. Check device rendering, rotation and service recovery on Android too.
+
 ## WR.75 execution boundaries
 
 - `EtaChatModel` is the only entry for a team turn. `EtaTeamSheet` captures

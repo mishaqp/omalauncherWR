@@ -4,6 +4,14 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.76 (versionCode 218)
+
+- Save team role choices and optional input prices. Review actual recipients before sending. Inspect helper results and usage, then retry one failed role without replaying the team.
+- Distinguish network recovery from a resumed reply. Show inactivity after two minutes and switch between running tasks.
+- Branch at a completed message, jump to headings and open code full screen. Review changes by task and recheck saved versions before undo.
+- Recover unsent workshop text, find and replace source, choose an OWL image model and check generated previews at three sizes.
+- Add Dutch to the launcher, stock widgets and Eta. Keep compact history and workshop controls usable on small screens with large text.
+
 ## 2.1.0-oml.75.1 (versionCode 217)
 
 - Keep unrelated drafts and attachments out of a resumed task. Preserve sent text files and OWL project images when reopening long filenames.
