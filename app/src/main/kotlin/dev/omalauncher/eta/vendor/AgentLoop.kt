@@ -35,7 +35,6 @@ import dev.omalauncher.eta.etaStepCommand
 import dev.omalauncher.eta.etaExpectedOwlWrite
 import dev.omalauncher.eta.etaExpectedWrite
 import dev.omalauncher.eta.etaRecipient
-import dev.omalauncher.eta.etaCallKey
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -122,7 +121,7 @@ internal class AgentLoop(
                 for (call in AgentConversationCodec.parseToolCalls(raw)) {
                     seenIds += call.id
                     val args = jsonValue(call.argumentsJson) as? JSONObject ?: continue
-                    pending[call.id] = call.name to etaCallKey(call.name, args, tools.executionWorkspace)
+                    pending[call.id] = call.name to loopGuard.callKey(call.name, args, tools.executionWorkspace)
                 }
             } else if (row.role == "tool") {
                 val id = raw.optString("tool_call_id")
@@ -332,7 +331,7 @@ internal class AgentLoop(
                 else -> null
             }
             val arguments = if (outcome == null) jsonValue(call.argumentsJson) as? JSONObject else null
-            val key = arguments?.let { etaCallKey(call.name, it, tools.executionWorkspace) }
+            val key = arguments?.let { loopGuard.callKey(call.name, it, tools.executionWorkspace) }
             val replay = key?.let { loopGuard.replayCode(it, call.name) }
             if (replay != null) {
                 val message = if (replay == "ALREADY_EXECUTED") {

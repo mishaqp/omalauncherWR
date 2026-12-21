@@ -161,6 +161,67 @@ class EtaReplayBoundaryTest {
         assertEquals("X", suffix.readText())
     }
 
+    @Test fun currentDirectorySpellingCannotReplayAConfirmedAppendAfterRestart() = runBlocking {
+        val first = checkpoint(request(), command())
+        val next = resume(first, command(cwd = "./"))
+        assertEquals("X", suffix.readText())
+        assertEquals("ALREADY_EXECUTED", receipt(next).getString("code"))
+    }
+
+    @Test fun absoluteAndRelativePathsToOneFolderCannotRepeatAPartiallyFailedCommand() = runBlocking {
+        val dir = folder.newFolder("src")
+        val partial = "$append && false"
+        val first = checkpoint(request(), command(partial, "./src/"))
+        val next = resume(first, command(partial, dir.absolutePath))
+        assertEquals("X", File(dir, "suffix").readText())
+        assertEquals("PREVIOUS_ATTEMPT", receipt(next).getString("code"))
+    }
+
+    @Test fun aReceiptWithoutAConfirmedOutcomeAllowsOnlyInspectionOnResume() = runBlocking {
+        val prompt = request()
+        val batch = command().put("role", "assistant")
+        val callId = batch.getJSONArray("tool_calls").getJSONObject(0).getString("id")
+        val incomplete = AgentConversationCodec.toolResultMessage(callId, """{"result":{}}""")
+        val rows = roundTrip(listOf(prompt) + listOf(batch, incomplete).map {
+            AgentConversationCodec.transcriptMessage(it, profile.provider).copy(providerProfileKey = profile.conversationKey)
+        })
+        suffix.writeText("X")
+        val read = call("arch_read_file", JSONObject().put("path", "suffix"))
+        val checked = resume(rows, read)
+        assertEquals("X", receipt(checked).getJSONObject("result").getString("stdout"))
+        val next = resume(checked, command())
+        assertEquals("X", suffix.readText())
+        assertEquals("OUTCOME_UNKNOWN", receipt(next).getString("code"))
+    }
+
+    @Test fun anOlderCheckpointWithoutItsToolMessagesStillRecognizesTheOriginalCommand() = runBlocking {
+        val prompt = request()
+        val args = JSONObject().put("command", append).put("cwd", "./")
+        val raw = JSONObject().put("role", "assistant")
+            .put("_eta_done", JSONArray().put("arch_run:" + etaToolFingerprint(args)))
+        val saved = EtaMessage("assistant", "", raw.toString(), profile.provider, providerProfileKey = profile.conversationKey)
+        suffix.writeText("X")
+        val next = resume(roundTrip(listOf(prompt, saved)), command(cwd = "./"))
+        assertEquals("X", suffix.readText())
+        assertEquals("ALREADY_EXECUTED", receipt(next).getString("code"))
+    }
+
+    @Test fun replayMatchingKeepsParentTraversalAndExecutionModesDistinct() {
+        val guard = EtaToolLoopGuard()
+        val workspace = "/root/project"
+        for (name in listOf("arch_run", ANDROID_ROOT_RUN, "arch_write_file")) {
+            val args = if (name == "arch_write_file") JSONObject().put("path", "suffix").put("text", "X")
+                else JSONObject().put("command", append)
+            val key = guard.callKey(name, args, workspace)
+            val alias = args.put("cwd", "$workspace//./")
+            assertEquals(key, guard.callKey(name, alias, workspace))
+            assertEquals("$workspace//./", alias.getString("cwd"))
+            assertNotEquals(key, guard.callKey(name, args.put("cwd", "link/.."), workspace))
+        }
+        val args = JSONObject().put("command", append)
+        assertNotEquals(guard.callKey("arch_run", args, workspace), guard.callKey(ANDROID_ROOT_RUN, args, workspace))
+    }
+
     @Test fun anExplicitlyDifferentWorkingDirectoryIsADifferentCommand() = runBlocking {
         val other = folder.newFolder("other")
         val first = checkpoint(request(), command())

@@ -40,6 +40,8 @@ internal fun etaCallKey(name: String, arguments: JSONObject, workspace: String? 
     return name + ":" + etaToolFingerprint(args)
 }
 
+private fun String.replayDirectory() = split('/').filter { it.isNotEmpty() && it != "." }.joinToString("/", prefix = "/")
+
 internal class EtaToolLoopGuard {
     private val completed = mutableSetOf<String>()
     private val attempted = mutableSetOf<String>()
@@ -68,6 +70,24 @@ internal class EtaToolLoopGuard {
 
     fun blocked(key: String) = key in blocked
 
+    fun callKey(name: String, arguments: JSONObject, workspace: String?): String {
+        val original = etaCallKey(name, arguments, workspace)
+        if (name != "arch_run" && name != ANDROID_ROOT_RUN && name != "arch_write_file") return original
+        val requested = arguments.opt("cwd") as? String ?: return original
+        if (requested == workspace && name != ANDROID_ROOT_RUN) return original
+        val dir = try {
+            EtaWorkspace.cwd(workspace, requested)?.replayDirectory() ?: return original
+        } catch (_: IllegalArgumentException) {
+            return original
+        }
+        val cwd = dir.takeUnless { it == workspace?.replayDirectory() }
+        if (cwd == requested) return original
+        val canonical = etaCallKey(name, JSONObject(arguments.toString()).put("cwd", cwd))
+        if (original in completed) remember(canonical)
+        if (original in attempted) remember(canonical, attempted)
+        return canonical
+    }
+
     fun replayCode(key: String, name: String) = when {
         name !in MUTATING_TOOLS -> null
         key in completed -> "ALREADY_EXECUTED"
@@ -84,7 +104,8 @@ internal class EtaToolLoopGuard {
         if (name !in MUTATING_TOOLS) return
         val payload = result?.optJSONObject("result")
         when {
-            result == null || result.optString("code") in setOf("TOOL_ERROR", "TOOL_INTERRUPTED", "OUTCOME_UNKNOWN") ||
+            result == null || result.opt("ok") !is Boolean ||
+                result.optString("code") in setOf("TOOL_ERROR", "TOOL_INTERRUPTED", "OUTCOME_UNKNOWN") ||
                 payload?.optBoolean("timedOut") == true -> uncertain = true
             name == "owl_write" && payload?.optString("diskStatus") == "verified" -> {
                 val widget = sha256Hex(payload.optString("file", key).toByteArray())
