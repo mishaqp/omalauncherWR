@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Le mie preferenze per la barra di ricerca —</string>
+    <string name="eta_bar_request_instructions">Proponi uno stile per la barra di ricerca di OML. Lo applicherò manualmente. Non usare strumenti, non eseguire comandi, non accedere ai file e non cambiare nulla. Rispondi solo con un blocco Markdown con etichetta oml-bar e JSON rigorosamente valido come nell’esempio. Includi esattamente questi campi. Usa colori esadecimali a sei cifre senza canale alfa. Rispetta il contrasto minimo con lo sfondo. Tutti i numeri devono essere interi.</string>
+    <string name="eta_bar_request_history">L’attività è ancora in corso. Trovi la bozza per la barra di ricerca nella cronologia generale delle chat di Eta.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Preferințele mele pentru bara de căutare —</string>
+    <string name="eta_bar_request_instructions">Propune un stil pentru bara de căutare OML. Îl voi aplica manual. Nu folosi instrumente, nu executa comenzi, nu accesa fișiere și nu modifica nimic. Răspunde doar cu un bloc Markdown etichetat oml-bar care să conțină JSON strict valid, conform exemplului. Include exact aceste câmpuri. Folosește culori hexazecimale cu șase cifre, fără canal alfa. Respectă contrastul minim față de fundal. Toate numerele trebuie să fie întregi.</string>
+    <string name="eta_bar_request_history">Sarcina continuă. Găsești schița pentru bara de căutare în istoricul general al conversațiilor Eta.</string>
+</resources>

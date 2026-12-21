@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Mong muốn của tôi về thanh tìm kiếm —</string>
+    <string name="eta_bar_request_instructions">Hãy đề xuất kiểu cho thanh tìm kiếm OML. Tôi sẽ tự áp dụng. Không dùng công cụ, chạy lệnh, truy cập tệp hay thay đổi bất cứ thứ gì. Chỉ trả lời bằng một khối Markdown có nhãn oml-bar với nội dung JSON hợp lệ theo đúng mẫu. Dùng đủ các trường trong mẫu và không thêm trường khác. Dùng mã màu thập lục phân sáu chữ số không có kênh alpha. Đảm bảo tỷ lệ tương phản tối thiểu so với nền. Mọi số đều phải là số nguyên.</string>
+    <string name="eta_bar_request_history">Tác vụ vẫn đang chạy. Bạn có thể tìm bản nháp cho thanh tìm kiếm trong lịch sử trò chuyện chính của Eta.</string>
+</resources>

@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.edit
@@ -23,6 +24,7 @@ import dev.omalauncher.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -32,6 +34,7 @@ class EtaChatActivity : InstantActivity() {
         val model: EtaChatModel,
         val entry: EtaLaunchContext,
         val generation: Long,
+        val barRequest: Boolean?,
     )
 
     private var surface by mutableStateOf<Surface?>(null)
@@ -163,6 +166,9 @@ class EtaChatActivity : InstantActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         surface?.let { current ->
             outState.writeEntry(current.entry, current.model.sessionId)
+            current.barRequest?.let { initial ->
+                outState.putBoolean(EXTRA_BAR_REQUEST, initial && (current.model.loading || current.model.readFailed))
+            }
         }
         outState.putString(EXTRA_WORKSHOP, workshopProject)
         super.onSaveInstanceState(outState)
@@ -172,6 +178,11 @@ class EtaChatActivity : InstantActivity() {
         openJob?.cancel()
         val entry = extras.readEntry()
         val restored = extras?.getString(EXTRA_CONVERSATION)
+        if (entry == EtaLaunchContext.Settings && extras?.containsKey(EXTRA_BAR_REQUEST) == true &&
+            restored != null && restored != "legacy" && etaConversationIdValid(restored)) {
+            openBarRequest(restored, extras.getBoolean(EXTRA_BAR_REQUEST))
+            return
+        }
         val menuId = entry.widgetMenuConversation(restored)
         val diagnosticTarget = entry.target?.takeIf {
             (menuId != null || entry.origin == EtaEntryOrigin.WidgetError) && EtaOwlFiles.validName(it)
@@ -208,7 +219,27 @@ class EtaChatActivity : InstantActivity() {
         }
     }
 
-    private fun showChat(entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed(), hit: EtaHistoryHit? = null) {
+    private fun openBarRequest(id: String, initial: Boolean) {
+        val source = EtaTasks.current ?: surface?.model
+        val prompt = if (initial) etaBarRequestPrompt(getString(R.string.eta_bar_request_wish),
+            getString(R.string.eta_bar_request_instructions)) else null
+        val profile = if (source?.profileMissing == true) "legacy" else source?.config?.conversationKey
+        val seed = etaBarRequestSeed(prompt, profile, source?.consoleAgent, source?.consoleSettings ?: EtaConsoleSettings())
+        val running = surface?.model?.takeIf { it.stopOnChatExit } ?: source?.takeIf { it.stopOnChatExit }
+        if (running != null && running.sessionId != id) {
+            if (surface?.model !== running) showChat(running.taskEntry, running.sessionId)
+            val draft = EtaChatSessions.open(applicationContext, runtime, EtaLaunchContext.Settings, id, seed)
+            openJob = lifecycleScope.launch {
+                snapshotFlow { draft.loading }.first { !it }
+                val message = draft.notice ?: R.string.eta_bar_request_history
+                Toast.makeText(this@EtaChatActivity, message, Toast.LENGTH_LONG).show()
+            }
+        } else showChat(EtaLaunchContext.Settings, id, seed, barRequest = initial)
+    }
+
+    private fun showChat(
+        entry: EtaLaunchContext, id: String, seed: EtaChatSeed = EtaChatSeed(), hit: EtaHistoryHit? = null, barRequest: Boolean? = null,
+    ) {
         val previous = surface
         if (previous?.entry?.target != entry.target || previous?.model?.sessionId != id) {
             previous?.model?.closeSurface(owner)
@@ -216,7 +247,7 @@ class EtaChatActivity : InstantActivity() {
         val next = EtaTasks.open(applicationContext, runtime, entry, id, seed)
         hit?.let(next::jumpToHistory)
         if (started && workshopProject == null) next.setSurfaceVisible(true, owner)
-        surface = Surface(next, entry, ++generation)
+        surface = Surface(next, entry, ++generation, barRequest)
         requestedScenario?.let {
             requestedScenario = null
             EtaPersonalSelection.showScenario(next, it)
@@ -250,6 +281,10 @@ class EtaChatActivity : InstantActivity() {
         private const val EXTRA_CONVERSATION = "eta_conversation"
         private const val EXTRA_WORKSHOP = "eta_workshop_project"
         private const val EXTRA_SCENARIO = "eta_workspace_scenario"
+        private const val EXTRA_BAR_REQUEST = "eta_bar_request"
+
+        internal fun promptBarIntent(context: Context): Intent =
+            intent(context, EtaLaunchContext.Settings, UUID.randomUUID().toString()).putExtra(EXTRA_BAR_REQUEST, true)
 
         internal fun scenarioIntent(context: Context, scenarioId: String): Intent = intent(context, EtaLaunchContext.Settings).apply {
             putExtra(EXTRA_SCENARIO, scenarioId)

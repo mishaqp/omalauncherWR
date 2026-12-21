@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">検索バーの希望 —</string>
+    <string name="eta_bar_request_instructions">OML の検索バーのデザインを提案してください。適用は私が手動で行います。ツールの使用、コマンドの実行、ファイルへのアクセス、変更は一切行わないでください。回答は、例に従った厳密に有効な JSON を含む、oml-bar と指定した Markdown コードブロック 1 つだけにしてください。例にあるフィールドのみをすべて含めてください。色はアルファ値を含まない 6 桁の 16 進数で指定し、背景に対する最小コントラスト比を守ってください。数値はすべて整数にしてください。</string>
+    <string name="eta_bar_request_history">タスクは引き続き実行中です。検索バーの下書きは Eta のメインのチャット履歴にあります。</string>
+</resources>

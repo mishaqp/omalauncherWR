@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Mijn wensen voor de zoekbalk —</string>
+    <string name="eta_bar_request_instructions">Stel een stijl voor de zoekbalk van OML voor. Ik pas de stijl zelf toe. Gebruik geen hulpmiddelen, voer geen opdrachten uit, open geen bestanden en wijzig niets. Antwoord uitsluitend met één Markdown-blok met het label oml-bar en strikt geldige JSON zoals in het voorbeeld. Gebruik precies deze velden. Geef kleuren op met zes hexadecimale cijfers zonder alfakanaal. Houd rekening met het minimale contrast met de achtergrond. Alle getallen moeten gehele getallen zijn.</string>
+    <string name="eta_bar_request_history">De taak loopt door. Je vindt het concept voor de zoekbalk in de algemene chatgeschiedenis van Eta.</string>
+</resources>

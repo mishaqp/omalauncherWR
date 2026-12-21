@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Keinginan saya untuk bilah pencarian —</string>
+    <string name="eta_bar_request_instructions">Sarankan gaya untuk bilah pencarian OML. Saya akan menerapkannya secara manual. Jangan gunakan alat, jalankan perintah, akses file, atau ubah apa pun. Balas hanya dengan satu blok Markdown berlabel oml-bar yang berisi JSON valid sesuai contoh. Sertakan semua kolom dalam contoh tanpa kolom tambahan. Gunakan warna heksadesimal enam digit tanpa saluran alfa. Patuhi rasio kontras minimum terhadap latar belakang. Semua angka harus berupa bilangan bulat.</string>
+    <string name="eta_bar_request_history">Tugas masih berjalan. Draf bilah pencarian tersedia di riwayat chat utama Eta.</string>
+</resources>

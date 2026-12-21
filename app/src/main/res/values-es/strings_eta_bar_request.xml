@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Mis preferencias para la barra de búsqueda —</string>
+    <string name="eta_bar_request_instructions">Propón un diseño para la barra de búsqueda de OML. Lo aplicaré manualmente. No uses herramientas, ejecutes comandos, accedas a archivos ni cambies nada. Responde solo con un bloque Markdown etiquetado como oml-bar que contenga JSON estrictamente válido como en el ejemplo. Incluye exactamente estos campos. Usa colores hexadecimales de seis dígitos sin canal alfa. Respeta el contraste mínimo con el fondo. Todos los números deben ser enteros.</string>
+    <string name="eta_bar_request_history">La tarea sigue en curso. El borrador para la barra de búsqueda está en el historial general de chats de Eta.</string>
+</resources>

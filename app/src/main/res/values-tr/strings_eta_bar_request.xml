@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Arama çubuğu için isteklerim —</string>
+    <string name="eta_bar_request_instructions">OML arama çubuğu için bir stil öner. Kendim uygulayacağım. Araç kullanma, komut çalıştırma, dosyalara erişme veya herhangi bir değişiklik yapma. Yalnızca oml-bar etiketli tek bir Markdown bloğu içinde örneğe uygun, tamamen geçerli JSON ile yanıt ver. Tam olarak bu alanları kullan. Renkleri alfa kanalı olmadan altı onaltılık basamakla belirt. Arka plana göre en düşük karşıtlık oranlarına uy. Tüm sayılar tam sayı olmalı.</string>
+    <string name="eta_bar_request_history">Görev devam ediyor. Arama çubuğu taslağını Eta genel sohbet geçmişinde bulabilirsin.</string>
+</resources>

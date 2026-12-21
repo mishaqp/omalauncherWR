@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">meine wünsche für die suchleiste —</string>
+    <string name="eta_bar_request_instructions">schlage ein design für die OML-suchleiste vor. ich wende es selbst an. verwende keine werkzeuge, führe keine befehle aus, greife auf keine dateien zu und ändere nichts. antworte nur mit einem Markdown-block mit der kennung oml-bar und streng gültigem JSON wie im beispiel. verwende genau diese felder. farben brauchen sechs hexadezimale stellen ohne alphakanal. beachte den mindestkontrast zum hintergrund. alle zahlen müssen ganzzahlig sein.</string>
+    <string name="eta_bar_request_history">die aufgabe läuft weiter. den entwurf für die suchleiste findest du im allgemeinen chatverlauf von Eta.</string>
+</resources>

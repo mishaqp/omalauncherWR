@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Kéréseim a keresősávhoz —</string>
+    <string name="eta_bar_request_instructions">Javasolj stílust az OML keresősávjához. Kézzel fogom alkalmazni. Ne használj eszközöket, ne futtass parancsokat, ne férj hozzá fájlokhoz és ne módosíts semmit. Kizárólag egyetlen oml-bar jelölésű Markdown-blokkal válaszolj, amely a mintának megfelelő, szigorúan érvényes JSON-t tartalmaz. Pontosan a megadott mezőket használd. A színeket hat hexadecimális számjeggyel, alfacsatorna nélkül add meg. Tartsd be a háttérhez viszonyított minimális kontrasztot. Csak egész számokat használj.</string>
+    <string name="eta_bar_request_history">A feladat tovább fut. A keresősávhoz készült piszkozat az Eta általános csevegési előzményeiben található.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Moje preferencje dotyczące paska wyszukiwania —</string>
+    <string name="eta_bar_request_instructions">Zaproponuj wygląd paska wyszukiwania OML. Zastosuję go ręcznie. Nie używaj narzędzi, nie uruchamiaj poleceń, nie otwieraj plików i niczego nie zmieniaj. Odpowiedz tylko jednym blokiem Markdown z oznaczeniem oml-bar zawierającym ściśle poprawny JSON według przykładu. Użyj dokładnie tych pól. Zapisz kolory za pomocą sześciu cyfr szesnastkowych bez kanału alfa. Zachowaj minimalny kontrast względem tła. Wszystkie liczby muszą być całkowite.</string>
+    <string name="eta_bar_request_history">Zadanie nadal trwa. Szkic dotyczący paska wyszukiwania jest w głównej historii czatów Eta.</string>
+</resources>

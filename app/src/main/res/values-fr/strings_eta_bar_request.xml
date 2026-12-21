@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Mes préférences pour la barre de recherche —</string>
+    <string name="eta_bar_request_instructions">Propose un style pour la barre de recherche OML. Je l’appliquerai manuellement. N’utilise aucun outil, ne lance aucune commande, n’accède à aucun fichier et ne modifie rien. Réponds uniquement par un bloc Markdown étiqueté oml-bar contenant du JSON strictement valide selon l’exemple. Utilise exactement ces champs. Indique les couleurs en six chiffres hexadécimaux sans canal alpha. Respecte le contraste minimal avec le fond. Tous les nombres doivent être entiers.</string>
+    <string name="eta_bar_request_history">La tâche se poursuit. Le brouillon pour la barre de recherche se trouve dans l’historique général des discussions d’Eta.</string>
+</resources>

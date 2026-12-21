@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">Moje přání pro vyhledávací panel —</string>
+    <string name="eta_bar_request_instructions">Navrhni vzhled vyhledávacího panelu OML. Použiji ho ručně. Nepoužívej nástroje, nespouštěj příkazy, nepřistupuj k souborům a nic neměň. Odpověz jediným blokem Markdown s označením oml-bar a striktně platným JSON podle vzoru. Použij přesně tato pole. Barvy zapiš šesti šestnáctkovými číslicemi bez průhlednosti. Dodrž minimální kontrast vůči pozadí. Všechna čísla musí být celá.</string>
+    <string name="eta_bar_request_history">Úloha stále běží. Koncept pro vyhledávací panel najdeš v hlavní historii chatů Eta.</string>
+</resources>

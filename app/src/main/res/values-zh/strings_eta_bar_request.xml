@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_bar_request_wish">我对搜索栏的要求 —</string>
+    <string name="eta_bar_request_instructions">请为 OML 搜索栏设计一种样式，我会手动应用。请勿使用工具、执行命令、访问文件或进行任何更改。回复中只能包含一个标记为 oml-bar 的 Markdown 代码块，内容必须是符合示例的严格有效的 JSON。请包含示例中的所有字段，不得增减。颜色使用不含透明通道的六位十六进制值。请满足与背景之间的最低对比度要求。所有数值必须是整数。</string>
+    <string name="eta_bar_request_history">任务仍在运行。请在 Eta 的主聊天记录中打开搜索栏样式草稿。</string>
+</resources>
