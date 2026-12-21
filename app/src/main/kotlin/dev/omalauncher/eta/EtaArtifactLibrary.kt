@@ -95,7 +95,7 @@ internal class EtaArtifactLibrary(
                 if (bytes.size > minOf(budget, 64 * 1024) || etaArtifactText(bytes) == null) continue
                 budget -= bytes.size
                 val label = etaAttachmentName(item.name, image = false)
-                val name = if (EtaArtifactFormat.of(label)?.text == true) label else label.etaTextPrefix(92) + ".txt"
+                val name = if (EtaArtifactFormat.of(label)?.text == true) label else etaAttachmentName("$label.txt", image = false)
                 if (save(origin, EtaArtifactKind.File, EtaArtifactFormat.of(name) ?: continue, name, label,
                         "attachment:$requestId:$slot", bytes, request = requestId, slot = slot)) changed()
             }
@@ -311,7 +311,10 @@ internal class EtaArtifactLibrary(
         val id = row.getString("id")
         val kind = EtaArtifactKind.valueOf(row.getString("kind"))
         val format = EtaArtifactFormat.valueOf(row.getString("format"))
-        val name = row.getString("name")
+        val storedName = row.getString("name")
+        if (storedName.length > 96 || EtaArtifactFormat.of(storedName) != format) return null
+        val stem = storedName.substringBeforeLast('.').trimAttachmentStemEnd()
+        val name = "$stem.${storedName.substringAfterLast('.')}"
         val size = row.getInt("size")
         val chatId = row.getString("chat")
         val version = row.getInt("version")
@@ -321,7 +324,7 @@ internal class EtaArtifactLibrary(
         if (!uuid.matches(id) || !etaConversationIdValid(chatId) || !digest.matches(group) || !digest.matches(hash) ||
             !blob.startsWith(BLOB_PREFIX) || !uuid.matches(blob.removePrefix(BLOB_PREFIX)) ||
             size !in 1..format.sizeLimit || version !in 1 until Int.MAX_VALUE ||
-            name != etaAttachmentName(name, image = false) || EtaArtifactFormat.of(name) != format) return null
+            name != etaAttachmentName(name, image = false)) return null
         val revision = (row.opt("revision") as? String)?.takeIf { it == "original" || uuid.matches(it) }
         val item = EtaArtifact(id, kind, format, name, artifactLabel(row.optString("label"), 96), size,
             chatId, artifactLabel(row.optString("title"), 96), revision, version)

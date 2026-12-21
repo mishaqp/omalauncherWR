@@ -177,7 +177,7 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
             return@readProviderSse false
         }
         val chunk = try {
-            JSONObject(payload)
+            if (finishReason == null) etaProviderObject(payload) else JSONObject(payload)
         } catch (failure: JSONException) {
             if (finishReason != null || atEof && payload.startsWith('{')) return@readProviderSse false
             throw failure
@@ -189,11 +189,16 @@ internal suspend fun readEtaTurn(stream: InputStream, expectUsage: Boolean = fal
         if (!chunk.isNull("error")) throw EtaResponseFailure(EtaDiagnosticsIssue.TurnFailed, "Provider reported a streaming error")
         accountTokens(chunk)
         val choice = chunk.optJSONArray("choices")?.optJSONObject(0) ?: return@readProviderSse true
+        val delta = choice.optJSONObject("delta")
+        if (!choice.isNull("error") || delta?.isNull("error") == false) {
+            throw EtaResponseFailure(EtaDiagnosticsIssue.TurnFailed, "Provider reported a streaming error")
+        }
         if (!choice.isNull("finish_reason")) finishReason = choice.getString("finish_reason")
         if (finishReason == "error" || finishReason == "content_filter") {
             throw EtaResponseFailure(EtaDiagnosticsIssue.ProviderRejected, "The provider stopped this response")
         }
-        val delta = choice.optJSONObject("delta") ?: return@readProviderSse needsMore()
+        if (delta == null) return@readProviderSse needsMore()
+        require(delta.isNull("role") || delta.optString("role") == "assistant") { "Invalid provider message role" }
         if (!delta.isNull("refusal")) {
             refused = true
             (delta.opt("refusal") as? String)?.takeIf(String::isNotEmpty)?.let {

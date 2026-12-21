@@ -87,7 +87,7 @@ internal class EtaWorkshopSession(
         if (images.size != request.images.size || images.sumOf { it.jpeg.size } > ETA_ATTACHMENT_IMAGE_BYTES) return false
         val assets = withContext(Dispatchers.IO) {
             request.projectImages.mapNotNull { ref ->
-                runCatching { EtaWorkshopImage.imported(ref.name, files.readImage(id, ref)) }.getOrNull()
+                runCatching { EtaWorkshopImage.imported(ref.name, files.readImage(id, ref)).withStoredRef(ref) }.getOrNull()
             }
         }
         if (assets.size != request.projectImages.size || state(id) !== before) return false
@@ -125,10 +125,11 @@ internal class EtaWorkshopSession(
 
     fun attachAsset(id: String, image: EtaWorkshopImage): Boolean {
         val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return false
-        val known = (before.project.assets + before.resources.map { it.ref }).map { it.id }.toSet()
-        if (image.ref.id in known) return true
-        if (known.size >= ETA_WORKSHOP_ASSET_LIMIT) return false
-        update(before.copy(resources = before.resources + image))
+        if (before.resources.any { it.ref.id == image.ref.id }) return true
+        val saved = before.project.assets.firstOrNull { it.id == image.ref.id }
+        if (saved == null && (before.project.assets + before.resources.map { it.ref }).distinctBy { it.id }.size >= ETA_WORKSHOP_ASSET_LIMIT) return false
+        val resource = saved?.let(image::withStoredRef) ?: image
+        update(before.copy(resources = before.resources + resource))
         return true
     }
 

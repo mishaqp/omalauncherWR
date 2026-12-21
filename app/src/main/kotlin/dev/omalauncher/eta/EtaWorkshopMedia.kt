@@ -26,6 +26,11 @@ internal data class EtaWorkshopImageRef(val id: String, val name: String) {
 }
 
 internal class EtaWorkshopImage private constructor(val ref: EtaWorkshopImageRef, val bytes: ByteArray) {
+    fun withStoredRef(stored: EtaWorkshopImageRef): EtaWorkshopImage {
+        require(stored.id == ref.id)
+        return if (stored == ref) this else EtaWorkshopImage(stored, bytes)
+    }
+
     companion object {
         fun imported(name: String, bytes: ByteArray): EtaWorkshopImage {
             require(bytes.size in 1..ETA_WORKSHOP_IMAGE_BYTES)

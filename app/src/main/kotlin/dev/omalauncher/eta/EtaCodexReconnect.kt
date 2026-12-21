@@ -56,7 +56,7 @@ internal class EtaCodexReconnect(
     }
 }
 
-internal class EtaCodexStreamProof(val key: EtaCodexReadback) {
+internal class EtaCodexStreamProof(val key: EtaCodexReadback, private val lateWriteId: Int?) {
     private var userItem: String? = null
     private var inputCompleted = false
     private var unsafe = false
@@ -138,8 +138,14 @@ internal class EtaCodexStreamProof(val key: EtaCodexReadback) {
 
     suspend fun verify(rpc: Int, receive: suspend () -> ConsoleInput): Boolean {
         if (!eligible) return false
+        var pendingWrite = lateWriteId
         repeat(32) {
-            val line = receive() as? ConsoleInput.Line ?: return false
+            val input = receive()
+            if (input is ConsoleInput.TurnWritten && input.id == pendingWrite) {
+                pendingWrite = null
+                return@repeat
+            }
+            val line = input as? ConsoleInput.Line ?: return false
             val msg = JSONObject(line.text)
             if (msg.has("id")) {
                 if (msg.opt("id") != rpc || msg.has("method") || !msg.isNull("error") || !completed) return false

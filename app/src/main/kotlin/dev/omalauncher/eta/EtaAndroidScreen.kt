@@ -96,21 +96,22 @@ internal class EtaAndroidScreen {
         appOnly: () -> Boolean = { false },
         confirm: suspend (ScreenApp, String) -> Boolean,
     ): EtaToolResult {
+        val previous = frame
+        frame = null
         if (declined) return etaError(DENIED)
         if (control == null) return etaError("Screen service off. Ask the user to enable Screen lock and agents in launcher permissions. Do not retry.")
         val pkg = args.opt("package") as? String ?: return etaError(INVALID)
         if (pkg.length > 255 || !packages.matches(pkg) || pkg == own || pkg in forbidden) return etaError("Use an ordinary external app package only.")
         if (tool == ANDROID_IMAGE && !vision) return etaError("This connection cannot receive screenshots. Use android_screen_read.")
         val action = tool == ANDROID_ACTION
-        val previous = frame
-        frame = null
         if (action && (previous == null || previous.control.get() !== control || previous.id != args.opt("frame"))) return etaError(STALE)
         val find = (args.opt("find") as? String)?.trim()
         if (tool == ANDROID_READ) {
             if (!args.only("package", "since", "find") || args.has("since") && (args.opt("since") as? String)?.length !in 1..64 ||
                 args.has("find") && (args.has("since") || find == null || !validScreenQuery(find))) return etaError(INVALID)
         } else if (!action && (tool != ANDROID_IMAGE || !args.only("package"))) return etaError(INVALID)
-        suspend fun ready() = !control.locked() && control.hidden() == null && current() && control.foreground()?.pkg == pkg
+        fun visible() = !control.locked() && control.hidden() == null
+        suspend fun ready() = visible() && current() && control.foreground()?.pkg == pkg && visible()
         if (control.locked()) return etaError("Phone locked. Stop.")
         if (!action) {
             var attempts = 0
@@ -179,7 +180,10 @@ internal class EtaAndroidScreen {
         return EtaToolResult(json, image = image)
     }
 
-    private fun ScreenView.digest() = sha256Hex(json().toByteArray())
+    private fun ScreenView.digest(): String {
+        val hierarchy = nodes.indices.joinToString(",") { "${ids[it]}:${nodes[it].parent}" }
+        return sha256Hex((json() + hierarchy).toByteArray())
+    }
 
     private fun moved() = etaError(JSONObject().put("status", "not_dispatched").put("reason", "screen_changed")
         .put("next", "read_and_replan").toString())

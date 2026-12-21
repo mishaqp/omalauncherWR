@@ -195,6 +195,27 @@ class EtaTeamTest {
         assertTrue(progress.members.all { it.cancel == null })
     }
 
+    @Test fun aQueuedStopStillCancelsTheSameHelperAsItStarts() = runBlocking {
+        lateinit var stopReview: () -> Unit
+        val context = dispatch(parallel = false) { role, _, _ ->
+            when (role) {
+                EtaTeamRole.Planning -> request
+                EtaTeamRole.Development -> {
+                    stopReview = progress.members.single { it.role == EtaTeamRole.Review }.cancel!!
+                    "proposal"
+                }
+                EtaTeamRole.Testing -> "test cases"
+                EtaTeamRole.Review -> {
+                    stopReview()
+                    "stopped review"
+                }
+            }
+        }
+        assertEquals(EtaTeamState.Cancelled, progress.members.single { it.role == EtaTeamRole.Review }.state)
+        assertFalse("stopped review" in context)
+        assertTrue("proposal" in context && "test cases" in context)
+    }
+
     @Test fun manualTakeoverCancelsTeamInFlightAndResumeDoesNotResendWork() = runBlocking {
         val control = EtaApiControl()
         val active = CompletableDeferred<Unit>()

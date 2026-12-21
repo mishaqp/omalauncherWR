@@ -110,7 +110,7 @@ internal fun EtaWorkspaceSheet(model: EtaChatModel, close: () -> Unit) {
 internal fun EtaWorkspaceResult(model: EtaChatModel) {
     val desk = model.tools.desk
     val status = desk.status ?: return
-    val change = desk.result?.takeIf { status == R.string.eta_ws_applied }
+    val change = desk.result
     Row(Modifier.fillMaxWidth().background(etaUi.surface).padding(horizontal = 10.dp, vertical = 4.dp)
         .horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {

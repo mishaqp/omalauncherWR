@@ -47,6 +47,15 @@ class EtaAttachmentLoaderTest {
         assertTrue(Charsets.UTF_8.newEncoder().canEncode(name))
     }
 
+    @Test fun truncationCannotLeaveAnUnstableFilenameBeforeTheExtension() {
+        val stem = "a".repeat(89)
+        for (image in listOf(false, true)) {
+            val name = etaAttachmentName("$stem. .more.txt", image)
+            assertEquals(stem + if (image) ".jpg" else ".txt", name)
+            assertEquals(name, etaAttachmentName(name, image))
+        }
+    }
+
     @Test fun namesRemoveUnpairedSurrogatesAndSupplementaryDirectionMarkers() {
         val tag = String(Character.toChars(0xe0001))
         assertEquals("abcd.txt", etaAttachmentName("ab" + tag + "\ud800cd.txt", false))

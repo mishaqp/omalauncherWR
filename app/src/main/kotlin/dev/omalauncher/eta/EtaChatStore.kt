@@ -30,6 +30,10 @@ internal const val ETA_MODEL_ID_LIMIT = 180
 internal const val ETA_KEY_LIMIT = 512
 private const val TRANSCRIPT_CHARACTERS = 160 * 1024
 internal const val MAX_PROFILES = 128
+private const val PROFILES_FILE_LIMIT = 1024 * 1024
+private const val IV_BYTES = 12
+private const val GCM_TAG_BITS = 128
+private const val ENCRYPTION_OVERHEAD = IV_BYTES + GCM_TAG_BITS / 8
 
 internal data class EtaProfiles(val selected: String?, val profiles: List<EtaConfig>, val pending: List<EtaSavedModel> = emptyList()) {
     val active: EtaConfig? get() = profiles.firstOrNull { it.profileKey == selected }
@@ -153,8 +157,11 @@ internal object EtaProfilesCodec {
                 .put("codex_reasoning_levels", profile.availableReasoning.takeIf { it.isNotEmpty() }?.let { levels -> JSONArray(levels.map { it.wire }) })
                 .put("reasoning_effort", profile.effectiveReasoning?.wire).put("display_name", profile.displayName)
         }
-        return JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values))
+        val text = JSONObject().put("selected", config.selected.orEmpty()).put("items", JSONArray(values))
             .apply { if (config.pending.isNotEmpty()) put("pending", JSONArray(config.pending.map { it.json() })) }.toString()
+        val limit = PROFILES_FILE_LIMIT - ENCRYPTION_OVERHEAD
+        require(text.length <= limit && text.encodeToByteArray().size <= limit) { "Eta profiles exceed the storage limit" }
+        return text
     }
 }
 
@@ -284,8 +291,8 @@ internal class EtaChatStore(private val directory: File, private val target: Str
             }
 
             override fun read(name: String, maxBytes: Int): ByteArray? {
-                require(maxBytes in 0..Int.MAX_VALUE - IV_BYTES - 16)
-                return readBytes(file(name, read = true), maxBytes + IV_BYTES + 16)
+                require(maxBytes in 0..Int.MAX_VALUE - ENCRYPTION_OVERHEAD)
+                return readBytes(file(name, read = true), maxBytes + ENCRYPTION_OVERHEAD)
             }
 
             override fun write(name: String, bytes: ByteArray) = writeBytes(file(name), bytes)
@@ -332,7 +339,7 @@ internal class EtaChatStore(private val directory: File, private val target: Str
         val file = backup.takeIf(File::exists) ?: File(directory, name)
         val bytes = try {
             file.inputStream().use { input ->
-                if (input.channel.size() !in (IV_BYTES + 16L)..limit.toLong()) throw IOException("Invalid Eta data length")
+                if (input.channel.size() !in ENCRYPTION_OVERHEAD.toLong()..limit.toLong()) throw IOException("Invalid Eta data length")
                 input.readBytes()
             }
         } catch (_: FileNotFoundException) {
@@ -347,7 +354,7 @@ internal class EtaChatStore(private val directory: File, private val target: Str
     }
 
     fun profiles(): EtaProfiles {
-        val text = read(profilesFile, 1024 * 1024)
+        val text = read(profilesFile, PROFILES_FILE_LIMIT)
             ?: return legacyConfig().let { config -> EtaProfiles(config?.profileKey, listOfNotNull(config)) }
         return EtaProfilesCodec.decode(text)
     }
@@ -367,7 +374,7 @@ internal class EtaChatStore(private val directory: File, private val target: Str
     private fun readBytes(file: AtomicFile, limit: Int): ByteArray? = synchronized(files) {
         val bytes = try {
             file.openRead().use { input ->
-                if (input.channel.size() !in (IV_BYTES + 16L)..limit.toLong()) throw IOException("Invalid Eta data length")
+                if (input.channel.size() !in ENCRYPTION_OVERHEAD.toLong()..limit.toLong()) throw IOException("Invalid Eta data length")
                 input.readBytes()
             }
         } catch (_: FileNotFoundException) {
@@ -379,7 +386,7 @@ internal class EtaChatStore(private val directory: File, private val target: Str
 
     private fun decrypt(name: String, bytes: ByteArray, key: SecretKey): ByteArray {
         val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes, 0, IV_BYTES))
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, bytes, 0, IV_BYTES))
         cipher.updateAAD(name.toByteArray())
         return cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
     }
@@ -411,7 +418,6 @@ internal class EtaChatStore(private val directory: File, private val target: Str
     private companion object {
         const val ALIAS = "omalauncher-eta-chat-v1"
         const val CIPHER = "AES/GCM/NoPadding"
-        const val IV_BYTES = 12
         val files = Any()
 
         fun key(createIfMissing: Boolean = true): SecretKey {

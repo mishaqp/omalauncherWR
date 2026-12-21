@@ -1,5 +1,6 @@
 package dev.omalauncher.eta
 
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -827,6 +828,35 @@ class EtaLocalCodexProtocolTest {
         assertTrue(read("error", scoped("turnId" to "foreign", "willRetry" to false)).isEmpty())
         assertEquals(listOf(EtaLocalCodexEvent.Failed("turn_failed")), read("error", scoped("willRetry" to false)))
         assertTrue(finished("failed").isEmpty())
+    }
+
+    @Test fun lateWriteReceiptDuringRecoveryStillRequiresMatchingHistory() = runBlocking {
+        val client = "1be3138e-c821-448d-8f4d-6afc19051ed9"
+        link.open(null, "/root", "Test")
+        reply(wire.last().get("id"), obj("userAgent" to "codex_cli_rs/0.172.0"))
+        reply(wire.last().get("id"), obj("thread" to obj("id" to thread)))
+        link.configuredTurn("hello", emptyList(), EtaConsoleSettings(), catalogue = null, clientUserMessageId = client)
+        val start = wire.last().getInt("id")
+        val accepted = reply(start, obj("turn" to obj("id" to turn, "status" to "inProgress")))
+        assertEquals(listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.TurnAccepted), accepted)
+        started()
+        val user = obj("type" to "userMessage", "id" to "u", "clientId" to client)
+        read("item/completed", scoped("item" to user))
+        val error = obj("codexErrorInfo" to obj("responseStreamDisconnected" to obj("httpStatusCode" to JSONObject.NULL)))
+        read("error", scoped("willRetry" to true, "error" to error))
+        val failed = obj("id" to turn, "status" to "failed", "error" to error)
+        read("turn/completed", obj("threadId" to thread, "turn" to failed))
+        val proof = checkNotNull(link.streamProof())
+        val rpc = link.requestLastTurn(thread)
+        suspend fun verify(receipt: Int, storedId: String): Boolean {
+            val row = failed.put("itemsView", "full").put("items", JSONArray().put(user.put("id", storedId)))
+            val page = obj("id" to rpc, "result" to obj("data" to JSONArray().put(row)))
+            val inputs = listOf(ConsoleInput.TurnWritten(receipt), ConsoleInput.Line(page.toString())).iterator()
+            return proof.verify(rpc) { inputs.next() }
+        }
+        assertFalse(verify(rpc, "u"))
+        assertFalse(verify(start, "other"))
+        assertTrue(verify(start, "u"))
     }
 
     @Test fun onlyScopedProgressAdvancesTheWatchdogEvenWhenTheUiCoalescesActivity() {

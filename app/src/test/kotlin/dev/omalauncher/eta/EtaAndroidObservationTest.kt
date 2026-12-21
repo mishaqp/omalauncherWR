@@ -151,6 +151,40 @@ class EtaAndroidObservationTest {
         assertTrue(phone.done.isEmpty())
     }
 
+    @Test fun rejectedPackageConsumesTheSingleUseActionFrame() = runBlocking {
+        val request = action(read(), "tap", "0")
+        val rejected = JSONObject(request.toString()).put("package", "com.android.settings")
+        assertTrue(call(ANDROID_ACTION, rejected).isError)
+        assertTrue(call(ANDROID_ACTION, request).isError)
+        assertTrue(phone.done.isEmpty())
+    }
+
+    @Test fun changingTheClickableAncestorInvalidatesTheTarget() = runBlocking {
+        phone.extra = listOf(
+            sample.copy(text = "First", click = true),
+            sample.copy(text = "Second", click = true, parent = 2),
+            sample.copy(parent = 2),
+        )
+        val request = action(read(), "tap", "4")
+        duringConsent = { phone.extra = phone.extra.dropLast(1) + sample.copy(parent = 3) }
+        val result = call(ANDROID_ACTION, request)
+        assertTrue(result.isError)
+        assertEquals("not_dispatched", JSONObject(result.text).getString("status"))
+        assertTrue(phone.done.isEmpty())
+    }
+
+    @Test fun lockDuringFinalForegroundCheckBlocksDispatch() = runBlocking {
+        var targetChecked = false
+        service = object : ScreenControl by phone {
+            override fun nodeApp(id: Int) = phone.nodeApp(id).also { targetChecked = true }
+            override suspend fun foreground() = phone.app.also { if (targetChecked) phone.lockedNow = true }
+        }
+        val request = action(read(), "tap", "0")
+        assertTrue(call(ANDROID_ACTION, request).isError)
+        assertTrue(targetChecked)
+        assertTrue(phone.done.isEmpty())
+    }
+
     @Test fun cancelledObservationCannotAuthorizeAnotherDispatch() = runBlocking {
         val observing = CompletableDeferred<Unit>()
         service = object : ScreenControl by phone {

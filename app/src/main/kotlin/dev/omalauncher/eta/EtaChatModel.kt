@@ -1645,7 +1645,7 @@ internal class EtaChatModel(
             try {
                 draftLock.withLock {
                     if (id != null) {
-                        withinStore { store.archive.save(id, revision, emptyList()) }.getOrThrow()
+                        withinStore<Unit> { store.archive.save(id, revision, emptyList()) }.getOrThrow()
                     } else {
                         withinStore { store.saveDraft(sessionId, null) }.getOrThrow()
                         savedDraft = null
@@ -2181,7 +2181,8 @@ internal class EtaChatModel(
         val readOnly = mode == EtaAccessMode.ReadOnly
         val ephemeral = visualOnly || readOnly
         val consumeComposer = !resumeSaved && !visualOnly && queued == null && deferredRequest == null
-        val originalDraft = queued?.asDraft() ?: EtaDraft(text = draft, attachments = attachments, referenceOverride = referenceOverride, quote = quote)
+        val composer = queued?.asDraft() ?: EtaDraft(text = draft, attachments = attachments, referenceOverride = referenceOverride, quote = quote)
+        val originalDraft = if (resumeSaved) composer.forSavedResume() else composer
         val prompt = when {
             deferredRequest != null -> deferredRequest.text
             visualOnly -> attachmentContext.getString(R.string.eta_chat_analyze_frame)
@@ -2211,7 +2212,7 @@ internal class EtaChatModel(
         val files = when {
             queued != null -> EtaOutgoingFiles(queued.attachments, false)
             visualImage != null -> etaOutgoingFiles(originalDraft.attachments, previousReference, false, review = visualImage)
-            else -> nextRequestFiles
+            else -> etaDraftFiles(originalDraft, transcript, previousReference, hasInterruptedRun, canAttachImages)
         }
         val reusingReference = files.includesReference
         val freshReference = if (visualImage != null) visualImage.takeUnless { image -> previousReference.any { it === image } }?.let(::listOf)
@@ -2699,6 +2700,10 @@ internal class EtaChatModel(
                         telemetry = telemetry?.copy(filesReady = SystemClock.elapsedRealtime())
                         telemetry?.let { diagnostic.update(it) }
                     }
+                    val runLocal = if (mode.android && inheritsRoot && !originalLocal.restoreCliPermissions) {
+                        val expected = revision
+                        archiveOperation { store.archive.prepareInheritedRoot(id, expected, originalLocal) }.also { localChat = it }
+                    } else originalLocal
                     val streamRecovery = if (!localCodex || !EtaTasks.unlimited.value) null else EtaCodexReconnect(
                         continuity = EtaTasks.continuity(connectivity, requireValidated = true),
                         signal = { state ->
@@ -2707,7 +2712,7 @@ internal class EtaChatModel(
                         },
                         prepare = prepare@{ next ->
                             val currentRevision = runRevision ?: return@prepare false
-                            val expectedChat = originalLocal.copy(threadId = next.thread)
+                            val expectedChat = runLocal.copy(threadId = next.thread)
                             fun stillAllowed() = !conflict && !revokeOnFinish && accessSelection.allowsSending &&
                                 grant == runGrant && etaPersonalOwner(this@EtaChatModel) == personalOwner &&
                                 localChat == expectedChat && workspace == folder &&
@@ -2722,7 +2727,7 @@ internal class EtaChatModel(
                             }.isSuccess && stillAllowed()
                         },
                     )
-                    val final = etaRunWithCodexRecovery(originalLocal, ephemeral, contextWindow,
+                    val final = etaRunWithCodexRecovery(runLocal, ephemeral, contextWindow,
                         homeContext.takeIf { localCodex }?.let { scrub(it) }, { scrub(it) },
                         continuity = EtaTasks.continuity(connectivity),
                         onEvent = { event, replacedThread ->
@@ -2753,11 +2758,11 @@ internal class EtaChatModel(
                                                 if (replacedThread == null) {
                                                     store.archive.bindLocalThread(id, runRevision, originalLocal.agent, thread)
                                                 } else {
-                                                    store.archive.replaceMissingCodexThread(id, runRevision, originalLocal, folder, thread)
+                                                    store.archive.replaceMissingCodexThread(id, runRevision, runLocal, folder, thread)
                                                 }
                                             }
                                             codexContext = EtaCodexContext()
-                                            localChat = originalLocal.copy(threadId = thread)
+                                            localChat = runLocal.copy(threadId = thread)
                                         }
                                     }
                                     if (localCodex) runRevision?.let { currentRevision ->
@@ -3358,6 +3363,17 @@ internal class EtaChatModel(
                 }
                 if (revokeOnFinish && revoked) saveAccess(EtaAccessGrant())
                 else if (runGrant != runGrant.afterTask()) expireAccess()
+                val remaining = queuedMessages.afterQueuedRun(dispatchingQueueId, outcome)
+                if (remaining !== queuedMessages) {
+                    queuedMessages = remaining
+                    draftLock.withLock {
+                        val safe = savedDraft?.afterQueuedRun(dispatchingQueueId, outcome)
+                        if (safe != null && safe !== savedDraft) {
+                            if (withinStore { store.saveDraft(sessionId, safe) }.isSuccess) savedDraft = safe
+                            else notice = R.string.eta_chat_storage_error
+                        }
+                    }
+                }
                 val queueRoot = activeApiRoot
                 val nextQueue = queuedMessage?.takeIf {
                     editingQueuedId == null && !revokeOnFinish && accessSelection.allowsSending && grant == runGrant &&

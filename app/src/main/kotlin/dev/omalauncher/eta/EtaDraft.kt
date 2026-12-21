@@ -60,6 +60,18 @@ internal fun EtaQueuedMessage.followsQueuedTurn(
     headAtStart: String?, sentId: String?, outcome: EtaRunOutcome, visible: Boolean,
 ): Boolean = headAtStart == sentId && shouldFollowRun(headAtStart, outcome, visible)
 
+internal fun List<EtaQueuedMessage>.afterQueuedRun(dispatching: String?, outcome: EtaRunOutcome): List<EtaQueuedMessage> {
+    val head = firstOrNull() ?: return this
+    if (outcome != EtaRunOutcome.Stopped || head.id != dispatching || head.delivery != EtaQueueDelivery.OnReconnect) return this
+    return listOf(head.copy(delivery = EtaQueueDelivery.Manual)) + drop(1)
+}
+
+internal fun EtaDraft.afterQueuedRun(dispatching: String?, outcome: EtaRunOutcome): EtaDraft {
+    val queue = messageQueue
+    val remaining = queue.afterQueuedRun(dispatching, outcome)
+    return if (queue === remaining) this else copy(queued = remaining.first())
+}
+
 internal fun List<EtaQueuedMessage>.withoutFollowup(
     item: EtaQueuedMessage, history: List<EtaMessage>,
 ): List<EtaQueuedMessage> {

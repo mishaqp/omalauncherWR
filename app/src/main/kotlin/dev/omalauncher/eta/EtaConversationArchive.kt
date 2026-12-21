@@ -469,7 +469,21 @@ internal class EtaConversationArchive(
         val old = decodeEtaLocalChat(existing)
         require(old == null || old.agent == requested.agent)
         require(old?.threadId == null || requested.threadId == null || old.threadId == requested.threadId)
-        return encodeEtaLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId))
+        return encodeEtaLocalChat((old ?: requested).copy(threadId = old?.threadId ?: requested.threadId,
+            restoreCliPermissions = old?.restoreCliPermissions == true || requested.restoreCliPermissions))
+    }
+
+    fun prepareInheritedRoot(id: String, expected: String?, local: EtaLocalChat): EtaLocalChat = synchronized(lock) {
+        require(etaConversationIdValid(id) && local.savedAccess.mode == EtaAccessMode.Default)
+        val marked = local.copy(restoreCliPermissions = true)
+        if (expected != null && !local.restoreCliPermissions) {
+            val entries = index()
+            val entry = entries.firstOrNull { it.summary.id == id } ?: throw EtaHistoryConflict()
+            if (entry.revision != expected || decodeEtaLocalChat(entry.localCodex) != local) throw EtaHistoryConflict()
+            val updated = entry.copy(localCodex = localChatRecord(entry.localCodex, marked))
+            write(indexName, encodeIndex(entries.map { if (it.summary.id == id) updated else it }))
+        }
+        marked
     }
 
     fun setLocalAccess(id: String, expected: String?, enabled: Boolean): EtaLocalChat =

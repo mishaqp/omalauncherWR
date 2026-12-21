@@ -25,6 +25,18 @@ class EtaHandoffTest {
         assertTrue(etaContextBriefValid(text))
     }
 
+    @Test fun invisibleTagsAreRemovedBeforeHandoffRedactionButEmojiStayJoined() {
+        val tag = String(Character.toChars(0xE0061))
+        val reply = EtaMessage("assistant", "👩‍💻 key-${tag}one")
+        val history = listOf(EtaMessage("user", "Go${tag}al"), reply)
+        val draft = etaVisibleHandoff(history, labels, listOf(first), "Next${tag} step")
+        assertFalse(tag in draft)
+        assertTrue("👩‍💻 [redacted]" in draft && "Next step" in draft)
+        assertEquals("👩‍💻 [redacted]", etaHandoffAnswer(history, listOf(first)))
+        val split = listOf(EtaMessage("assistant", "👩‍💻 key-\u200D\u200Cone"))
+        assertEquals("👩‍💻 [redacted]", etaHandoffAnswer(split, listOf(first)))
+    }
+
     @Test fun handoffFromDisplayedMessagesKeepsTheRequestButSkipsAutomaticRecovery() {
         val request = EtaMessage("user", "Review the project")
         val recovery = EtaMessage("user", "Resume interrupted work", recoveryContinuation = true)

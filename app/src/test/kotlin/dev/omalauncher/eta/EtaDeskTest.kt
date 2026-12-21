@@ -12,6 +12,34 @@ class EtaDeskTest {
     private val empty = DeskState(Screen.MAIN, emptyMap(), emptyList(), emptyList(), emptyMap(), emptyMap(), 6 to 8, 6)
     private val meter = DeskWidget(1, null, 123, OwlKind.Widget, 3 to 2, 2 to 1, true)
 
+    @Test fun liveTerminalBlocksUndoWithoutConsumingThePlan() {
+        var running = false
+        val changes = mutableListOf<Boolean>()
+        val commit = EtaDeskCommit({ running }) { reverse -> changes += reverse }
+        assertTrue(commit.run(reverse = false))
+        running = true
+        assertFalse(commit.run(reverse = true))
+        assertEquals(listOf(false), changes)
+        running = false
+        assertTrue(commit.run(reverse = true))
+        assertEquals(listOf(false, true), changes)
+        assertThrows(IllegalArgumentException::class.java) { commit.run(reverse = true) }
+    }
+
+    @Test fun failedUndoCannotRepeatAPartialWrite() {
+        var writes = 0
+        val commit = EtaDeskCommit({ false }) { reverse ->
+            if (reverse) {
+                writes++
+                error("interrupted write")
+            }
+        }
+        commit.run(reverse = false)
+        assertThrows(IllegalStateException::class.java) { commit.run(reverse = true) }
+        assertThrows(IllegalArgumentException::class.java) { commit.run(reverse = true) }
+        assertEquals(1, writes)
+    }
+
     @Test fun developmentUsesRealOwlComponentsWithinTheStockGrid() {
         val terminal = Compiler.compile(File("src/main/assets/widgets/45-terminal.owl").readText())
         val browser = Compiler.compile(etaDevelopmentBrowser("developer.android.com"))

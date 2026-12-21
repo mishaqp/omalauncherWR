@@ -162,7 +162,7 @@ internal suspend fun readEtaCodexResponse(
     readProviderSse(stream, refused = { refused }) { data, atEof ->
         if (data.trim() == "[DONE]") return@readProviderSse false
         val event = try {
-            JSONObject(data)
+            etaProviderObject(data)
         } catch (failure: JSONException) {
             if (atEof && data.trimStart().startsWith('{') && !data.trimEnd().endsWith('}')) return@readProviderSse false
             throw failure
@@ -189,29 +189,32 @@ internal suspend fun readEtaCodexResponse(
                 val value = event.opt(field) as? String ?: return@readProviderSse true
                 answers.append(event.optInt("output_index", 0), event.optInt("content_index", 0), value, field != "delta")
             }
-            "response.output_item.added" -> {
-                if (event.optJSONObject("item")?.optString("type") == "function_call") startedTool = true
+            "response.content_part.added", "response.content_part.done" -> {
+                if (event.optJSONObject("part")?.optString("type") == "refusal") refused = true
             }
             "response.function_call_arguments.delta", "response.function_call_arguments.done", "response.reasoning_text.delta" -> {
                 if (type.startsWith("response.function_call_arguments.")) startedTool = true
                 if (event.optInt("output_index", -1) in 0..127 && !(event.opt("delta") as? String).isNullOrEmpty()) etaProviderProgress()
             }
-            "response.output_item.done" -> {
-                val index = event.getInt("output_index")
-                if (index !in 0..127) throw IOException("Codex returned too many output items")
+            "response.output_item.added", "response.output_item.done" -> {
                 val item = event.getJSONObject("item")
                 if (item.optString("type") == "function_call") startedTool = true
                 val parts = item.optJSONArray("content")
                 if (parts != null && (0 until parts.length()).any { parts.optJSONObject(it)?.optString("type") == "refusal" }) {
                     refused = true
                 }
-                typedItems[index] = item
+                if (type == "response.output_item.done") {
+                    val index = event.getInt("output_index")
+                    if (index !in 0..127) throw IOException("Codex returned too many output items")
+                    typedItems[index] = item
+                }
             }
             "response.completed", "response.done", "response.incomplete" -> {
                 val response = event.optJSONObject("response") ?: event
+                if (!response.isNull("error")) throw IOException("Codex reported a streaming error")
                 val status = response.optString("status", "completed")
                 if (type == "response.incomplete" || status != "completed") {
-                    if (status != "incomplete" || startedTool || refused || !response.isNull("error") ||
+                    if (status != "incomplete" || startedTool || refused ||
                         response.optJSONObject("incomplete_details")?.optString("reason") != "max_output_tokens") {
                         throw IOException("Codex did not complete the response")
                     }

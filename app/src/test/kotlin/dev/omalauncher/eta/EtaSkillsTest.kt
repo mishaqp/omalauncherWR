@@ -42,6 +42,31 @@ class EtaSkillsTest {
         assertNull(etaSelectedSkill(library.list(), "Checklist", emptyList()))
     }
 
+    @Test fun answerDraftRemovesInvisibleTagsBeforeRedactionAndTruncation() {
+        val tag = String(Character.toChars(0xE0061))
+        val reply = "👩‍💻 secret-${tag}key " + tag.repeat(700) + "finish"
+        assertEquals("👩‍💻 [redacted] finish", etaSkillDraft(reply, listOf(EtaConfig("secret-key", "model"))).steps)
+    }
+
+    @Test fun savedSkillsRemainReadableWithoutSendingInvisibleTags() {
+        val tag = String(Character.toChars(0xE0061))
+        val saved = review.copy(name = "Re${tag}view", steps = "Check ${tag}👩‍💻")
+        library.replace(null, saved)
+        val loaded = library.list().single()
+        assertEquals(saved, loaded)
+        val context = JSONObject(loaded.context().lineSequence().last())
+        assertEquals("Review", context.getString("name"))
+        assertEquals("Check 👩‍💻", context.getString("steps"))
+    }
+
+    @Test fun aCredentialSplitByTagsCannotBeReassembledInAnOutgoingSkill() {
+        val tag = String(Character.toChars(0xE0061))
+        val saved = review.copy(steps = "Check secret-${tag}key")
+        library.replace(null, saved)
+        val selected = etaSelectedSkill(library.list(), saved.tag, listOf(EtaConfig("secret-key", "model")))
+        assertNull(selected)
+    }
+
     @Test fun libraryIsScopedAndStaleOrConflictingEditsFail() {
         library.replace(null, review)
         assertTrue(EtaSkillLibrary(files, "api:bob").list().isEmpty())

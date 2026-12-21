@@ -16,6 +16,15 @@ internal enum class EtaPrivacyProfile { Ordinary, Developer, Custom }
 
 internal enum class EtaPrivacyDecision { Allow, Confirm, Deny }
 
+internal class EtaToolAuthorization(private val key: String, private val workspace: String?, private val confirmed: Boolean) {
+    fun permits(owner: String, project: String?, decision: EtaPrivacyDecision) =
+        key == owner && workspace == project && when (decision) {
+            EtaPrivacyDecision.Allow -> true
+            EtaPrivacyDecision.Confirm -> confirmed
+            EtaPrivacyDecision.Deny -> false
+        }
+}
+
 internal const val ETA_TERMINAL_PREFIX = "eta-terminal-"
 internal const val ETA_WINDOW_PREFIX = "eta-window-"
 internal const val ETA_WINDOW_IMAGE = "window_image"
@@ -144,31 +153,32 @@ internal object EtaPrivacy {
 
     fun request(model: EtaChatModel) = pending[model]
 
-    suspend fun authorize(context: Context, model: EtaChatModel, name: String, arguments: JSONObject, fullRoot: Boolean = false): Boolean =
+    suspend fun authorize(context: Context, model: EtaChatModel, name: String, arguments: JSONObject, fullRoot: Boolean = false): EtaToolAuthorization? =
         withContext(Dispatchers.Main.immediate) {
             val key = model.privacyKey()
             val policy = load(context, key)
             val workspace = model.workspace
             if (fullRoot) {
                 val text = arguments.toString()
-                if (text.length > 98_304 || text.any { it.category == CharCategory.FORMAT } ||
-                    model.credentials.any { it.hasSecretIn(text) }) return@withContext false
+                if (text.length > 98_304 || text.codePoints().anyMatch(::etaHiddenFormat) ||
+                    model.credentials.any { it.hasSecretIn(text) }) return@withContext null
             }
             when (policy.decision(name, arguments, workspace, fullRoot)) {
-                EtaPrivacyDecision.Allow -> true
-                EtaPrivacyDecision.Deny -> false
+                EtaPrivacyDecision.Allow -> EtaToolAuthorization(key, workspace, confirmed = false)
+                EtaPrivacyDecision.Deny -> null
                 EtaPrivacyDecision.Confirm -> {
-                    if (pending(model)) return@withContext false
+                    if (pending(model)) return@withContext null
                     val text = arguments.toString(2)
-                    if (text.length > 98_304 || text.any { it.category == CharCategory.FORMAT } ||
-                        model.credentials.any { it.hasSecretIn(text) }) return@withContext false
+                    if (text.length > 98_304 || text.codePoints().anyMatch(::etaHiddenFormat) ||
+                        model.credentials.any { it.hasSecretIn(text) }) return@withContext null
                     val ask = Request(key, name, model.projectWorkspace, text)
                     pending[model] = ask
                     try {
                         model.awaitingWorkspaceDecision(true)
-                        withTimeoutOrNull(300_000L) { ask.answer.await() } == true && key == model.privacyKey() &&
+                        val approved = withTimeoutOrNull(300_000L) { ask.answer.await() } == true && key == model.privacyKey() &&
                             workspace == model.workspace && !model.profileMissing && load(context, key) == policy &&
                             context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
+                        if (approved) EtaToolAuthorization(key, workspace, confirmed = true) else null
                     } finally {
                         pending.remove(model)
                         model.awaitingWorkspaceDecision(false)
@@ -178,11 +188,17 @@ internal object EtaPrivacy {
         }
 }
 
+private fun etaHiddenFormat(point: Int) = Character.getType(point) == Character.FORMAT.toInt()
+
 internal fun etaTerminalExcerpt(text: String): String? {
     if (text.isBlank() || text.contains("PRIVATE KEY-----", ignoreCase = true)) return null
     val tail = text.trimEnd().takeLast(6_145)
-    val clean = (if (tail.length == 6_145) tail.substringAfter('\n', "") else tail)
-        .filterNot { it.isISOControl() && it != '\t' && it != '\n' || it.category == CharCategory.FORMAT }
+    val lines = if (tail.length == 6_145) tail.substringAfter('\n', "") else tail
+    val clean = buildString(lines.length) {
+        lines.codePoints().forEach { point ->
+            if (point == '\t'.code || point == '\n'.code || !Character.isISOControl(point) && !etaHiddenFormat(point)) appendCodePoint(point)
+        }
+    }
     if (clean.contains("PRIVATE KEY-----", ignoreCase = true)) return null
     return clean.lineSequence().toList().takeLast(48).joinToString("\n") { line ->
         if (terminalSecret.containsMatchIn(line)) "[redacted]" else line

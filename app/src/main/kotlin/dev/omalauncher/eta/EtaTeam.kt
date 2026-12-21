@@ -117,7 +117,9 @@ internal suspend fun etaDelegateTeam(
     fun queue(role: EtaTeamRole, assignment: String? = null) {
         val member = EtaTeamMemberProgress(role, plan.targets.getValue(role).label, assignment)
         publish(member.copy(cancel = {
-            if (members[role]?.state == EtaTeamState.Queued) publish(member.copy(state = EtaTeamState.Cancelled))
+            val current = members.getValue(role)
+            if (current.state == EtaTeamState.Queued) publish(member.copy(state = EtaTeamState.Cancelled))
+            else if (current.state == EtaTeamState.Running) current.cancel?.invoke()
         }))
     }
     suspend fun run(role: EtaTeamRole, proposals: String = "", parallel: Boolean = false) = coroutineScope {

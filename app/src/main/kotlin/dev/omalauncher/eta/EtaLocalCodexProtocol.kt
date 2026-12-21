@@ -481,7 +481,7 @@ internal class EtaLocalCodexProtocol(
                 error.optString("message").trim().lowercase() in setOf("no rollout found", "no rollout found for thread id $resume",
                     "no rollout found for thread id: $resume")) return fail("thread_missing")
             val sent = turnWritten(id)
-            val events = response(call, result, failure)
+            val events = response(call, result, failure, lateWriteId = id.takeIf { sent != null })
             return if (sent == null) events else listOf(sent) + events
         }
         val params = message.optJSONObject("params") ?: JSONObject()
@@ -591,7 +591,9 @@ internal class EtaLocalCodexProtocol(
         }
     }
 
-    private fun response(call: String, result: JSONObject?, failure: EtaCodexError?): List<EtaLocalCodexEvent> = when (call) {
+    private fun response(
+        call: String, result: JSONObject?, failure: EtaCodexError?, lateWriteId: Int?,
+    ): List<EtaLocalCodexEvent> = when (call) {
         "initialize" -> {
             if (result == null) fail("initialize_failed", failure) else {
                 supportsClientIds = supportsMessageIds(result.optString("userAgent"))
@@ -644,7 +646,7 @@ internal class EtaLocalCodexProtocol(
             } else {
                 turnId = id
                 stream = clientMessage?.let { client ->
-                    EtaCodexStreamProof(EtaCodexReadback(thread, id, client)).also { it.checkStart(turn) }
+                    EtaCodexStreamProof(EtaCodexReadback(thread, id, client), lateWriteId).also { it.checkStart(turn) }
                 }
                 state = State.Running
                 progressed()

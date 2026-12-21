@@ -43,10 +43,15 @@ internal suspend fun readEtaChatResponse(stream: InputStream, contentType: Strin
     return message
 }
 
-private fun chatResponse(json: String): JSONObject {
+internal fun etaProviderObject(json: String): JSONObject {
     val parser = JSONTokener(json)
     val root = parser.nextValue() as? JSONObject ?: throw IOException("Invalid provider response")
     require(parser.nextClean() == '\u0000' && '\u0000' !in json) { "Invalid provider response" }
+    return root
+}
+
+private fun chatResponse(json: String): JSONObject {
+    val root = etaProviderObject(json)
     val choice = root.optJSONArray("choices")?.optJSONObject(0)
     val source = choice?.optJSONObject("message") ?: throw IOException("Provider did not return a message")
     val reason = choice.opt("finish_reason") as? String ?: throw IOException("Provider response ended before completion")

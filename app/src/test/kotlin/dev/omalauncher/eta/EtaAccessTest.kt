@@ -133,6 +133,41 @@ class EtaAccessTest {
         assertEquals(rows, store().history(chat).messages)
     }
 
+    @Test fun inheritedRootLeavesOnlyThePermissionResetOnNewAndExistingThreads() {
+        for (existing in listOf(false, true)) {
+            val text = mutableMapOf<String, String>()
+            fun store() = EtaConversationArchive("history.bin", { key, _ -> text[key] },
+                { key, value -> text[key] = value }, { text.remove(it) })
+            val rows = listOf(EtaMessage("user", "question"))
+            val previous = if (existing) store().save(chat, null, rows, localCodex = base).revision else null
+            val original = if (existing) base else EtaLocalChat()
+            val inherited = etaEffectiveAccess(original.savedAccess, null, blocked = false, agentRoot = true)
+            assertEquals(EtaAccessMode.Android, inherited.mode)
+            if (existing) {
+                assertThrows(EtaHistoryConflict::class.java) { store().prepareInheritedRoot(chat, "stale", original) }
+                assertEquals(original, store().history(chat).localCodex)
+            }
+            val active = store().prepareInheritedRoot(chat, previous, original)
+            assertEquals(original.copy(restoreCliPermissions = true), active)
+            if (existing) assertEquals(active, store().history(chat).localCodex)
+            val revision = store().save(chat, previous, rows, inFlight = true, localCodex = active).revision!!
+            if (!existing) store().bindLocalThread(chat, revision, base.agent, other)
+            val expected = base.copy(restoreCliPermissions = true)
+            assertEquals(expected, store().history(chat).localCodex)
+            store().checkCodexRun(chat, revision, expected, null)
+            store().save(chat, revision, rows, localCodex = base)
+            val resumed = store().history(chat).localCodex!!
+            assertEquals(expected, resumed)
+            assertEquals(EtaAccessGrant(), etaEffectiveAccess(resumed.savedAccess, null, blocked = false, agentRoot = false))
+            val wire = mutableListOf<JSONObject>()
+            val codex = EtaLocalCodexProtocol { wire += JSONObject(it) }
+            codex.open(resumed.threadId, "/root", "", inheritApprovalOnResume = resumed.restoreCliPermissions)
+            codex.read(JSONObject().put("id", wire.single().getInt("id")).put("result", JSONObject()).toString())
+            assertEquals("thread/start", wire.last().getString("method"))
+            assertTrue(wire.last().getJSONObject("params").getBoolean("ephemeral"))
+        }
+    }
+
     @Test fun persistentRootSurvivesAnotherTurnButNotRevocationOrANewChat() {
         val text = mutableMapOf<String, String>()
         fun store() = EtaConversationArchive("history.bin", { key, _ -> text[key] },

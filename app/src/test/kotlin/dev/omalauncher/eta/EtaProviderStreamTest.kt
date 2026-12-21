@@ -12,6 +12,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaProviderStreamTest {
+    @Test fun invalidChatEventsCannotReturnExecutableCalls() = runBlocking {
+        val call = """{"index":0,"id":"a","type":"function","function":{"name":"arch_run","arguments":"{}"}}"""
+        val delta = """"tool_calls":[$call]"""
+        val choice = """"finish_reason":"tool_calls","delta":{$delta}"""
+        val events = listOf(
+            """{"choices":[{$choice,"error":{"message":"failed"}}]}""",
+            """{"choices":[{"finish_reason":"tool_calls","delta":{$delta,"error":{"message":"failed"}}}]}""",
+            """{"choices":[{"finish_reason":"tool_calls","delta":{$delta,"role":"user"}}]}""",
+            """{"choices":[{$choice}]}{"error":"failed"}""",
+        )
+        val accepted = events.filter { runCatching { readEtaTurn("data: $it\n\n".byteInputStream()) {} }.isSuccess }
+        assertTrue(accepted.toString(), accepted.isEmpty())
+    }
+
+    @Test fun invalidCodexEventsCannotReturnExecutableCalls() = runBlocking {
+        val call = """{"type":"function_call","call_id":"a","name":"arch_run","arguments":"{}"}"""
+        val response = """"status":"completed","output":[$call]"""
+        val events = listOf(
+            """{"type":"response.completed","response":{$response,"error":{"message":"failed"}}}""",
+            """{"type":"response.completed","response":{$response}}{"error":"failed"}""",
+        )
+        val accepted = events.filter { runCatching { readEtaCodexResponse("data: $it\n\n".byteInputStream()) {} }.isSuccess }
+        assertTrue(accepted.toString(), accepted.isEmpty())
+    }
+
     @Test fun brokenStreamsAndSizeLimitsProduceSpecificDiagnostics() = runBlocking {
         suspend fun issue(stream: String): EtaDiagnosticsIssue {
             val error = runCatching { readEtaTurn(stream.byteInputStream()) {} }.exceptionOrNull() as Exception

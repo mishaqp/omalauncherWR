@@ -2,6 +2,9 @@ package dev.omalauncher.eta
 
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -84,6 +87,50 @@ class EtaFollowupsTest {
         assertFalse(next.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = true))
         assertFalse(next.followsQueuedTurn(null, null, EtaRunOutcome.Completed, visible = true))
         assertEquals(second, reopened.last())
+    }
+
+    @Test fun stoppingAReconnectBeforeTheWriterSlotRequiresManualSendAfterReopening() = runBlocking {
+        val head = first.copy(delivery = EtaQueueDelivery.OnReconnect)
+        val draft = EtaDraft("other draft", localChat = EtaLocalChat(), queued = head, following = listOf(second))
+        storage().save(session, draft)
+        val scheduler = EtaTaskScheduler { 1 }
+        val writer = scheduler.submit(true)
+        val waiting = scheduler.submit(true)
+        var outcome = EtaRunOutcome.Failed
+        val attempt = launch(start = CoroutineStart.UNDISPATCHED) {
+            etaRunAttempt(work = { waiting.await(); fail("Cancelled request started") },
+                cancelled = { outcome = EtaRunOutcome.Stopped }, conflict = { fail() }, failed = { fail() }, finish = {
+                    val remaining = draft.messageQueue.afterQueuedRun(head.id, outcome)
+                    val safe = requireNotNull(storage().load(session)).afterQueuedRun(head.id, outcome)
+                    assertEquals(remaining, safe.messageQueue)
+                    storage().save(session, safe)
+                    scheduler.finish(waiting)
+                })
+        }
+        attempt.cancel()
+        scheduler.finish(writer)
+        attempt.join()
+        val reopened = requireNotNull(storage().load(session))
+        val pending = requireNotNull(reopened.queued)
+        assertFalse(pending.shouldSendOnReconnect(emptyList(), EtaNetworkStatus.Available, visible = true, canStart = true))
+        assertTrue(pending.stillPending(emptyList()))
+        assertEquals(draft.copy(queued = head.copy(delivery = EtaQueueDelivery.Manual)), reopened)
+    }
+
+    @Test fun onlyAStoppedReconnectWithoutAReceiptNeedsManualSend() {
+        val head = first.copy(delivery = EtaQueueDelivery.OnReconnect)
+        val queue = listOf(head, second)
+        assertEquals(queue, queue.afterQueuedRun(second.id, EtaRunOutcome.Stopped))
+        assertEquals(queue, queue.afterQueuedRun(null, EtaRunOutcome.Stopped))
+        assertEquals(queue, queue.afterQueuedRun(head.id, EtaRunOutcome.Paused))
+        val uncertain = listOf(head.copy(delivery = EtaQueueDelivery.VerifyDelivery), second)
+        assertEquals(uncertain, uncertain.afterQueuedRun(head.id, EtaRunOutcome.Stopped))
+        val saved = EtaDraft("last safe draft", queued = head, following = listOf(second))
+        assertSame(saved, saved.afterQueuedRun(second.id, EtaRunOutcome.Stopped))
+        val receipt = saved.copy(queued = uncertain.first())
+        assertSame(receipt, receipt.afterQueuedRun(head.id, EtaRunOutcome.Stopped))
+        assertEquals(saved.copy(queued = head.copy(delivery = EtaQueueDelivery.Manual)),
+            saved.afterQueuedRun(head.id, EtaRunOutcome.Stopped))
     }
 
     @Test fun aLargeQueuePreservesJpegsAndNeverTruncatesOnOverflow() {

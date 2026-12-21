@@ -14,15 +14,25 @@ import org.json.JSONObject
 internal class EtaDeskPlan internal constructor(
     val before: JSONObject,
     val after: JSONObject,
-    private val change: (Runtime, Boolean) -> Unit,
+    private val owner: Runtime,
+    private val action: EtaDeskCommit,
 ) {
+    fun commit(runtime: Runtime, reverse: Boolean): Boolean {
+        require(owner === runtime) { "Wrong launcher session." }
+        return action.run(reverse)
+    }
+}
+
+internal class EtaDeskCommit(private val liveTerminal: () -> Boolean, private val change: (Boolean) -> Unit) {
     private var phase = 0
 
-    fun commit(runtime: Runtime, reverse: Boolean) {
+    fun run(reverse: Boolean): Boolean {
         require(if (reverse) phase == 1 else phase == 0) { "This workspace operation is no longer available." }
+        if (reverse && liveTerminal()) return false
         phase = -1
-        change(runtime, reverse)
+        change(reverse)
         phase = if (reverse) 2 else 1
+        return true
     }
 }
 
@@ -111,8 +121,7 @@ internal object EtaDesk {
         val after = change.state
         val affected = change.affected
         var installed: DeskState? = null
-        return EtaDeskPlan(before.describe(runtime, affected), after.describe(runtime, affected)) { owner, reverse ->
-            require(owner === runtime) { "Wrong launcher session." }
+        val action = EtaDeskCommit(change::hasLiveTerminal) { reverse ->
             require(runtime.context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true) { "Unlock the device first." }
             val current = DeskState.capture(runtime)
             val expected = if (reverse) installed ?: error("No applied change.") else before
@@ -120,13 +129,14 @@ internal object EtaDesk {
                 "The workspace changed. Review a new plan before continuing."
             }
             if (reverse) {
-                change.install(current, before, reverse = true)
+                change.install(current, before)
             } else {
                 change.validate(current)
-                change.install(current, after, reverse = false)
+                change.install(current, after)
                 installed = DeskState.capture(runtime)
             }
         }
+        return EtaDeskPlan(before.describe(runtime, affected), after.describe(runtime, affected), runtime, action)
     }
 
     fun apply(runtime: Runtime, plan: EtaDeskPlan) {
@@ -134,20 +144,19 @@ internal object EtaDesk {
         plan.commit(runtime, false)
     }
 
-    fun undo(runtime: Runtime, plan: EtaDeskPlan) {
+    fun undo(runtime: Runtime, plan: EtaDeskPlan): Boolean {
         checkMain()
-        plan.commit(runtime, true)
+        return plan.commit(runtime, true)
     }
 }
 
-private fun DeskEdit.install(current: DeskState, target: DeskState, reverse: Boolean) {
+private fun DeskEdit.hasLiveTerminal(): Boolean = runtime.widgets.specs.any { spec ->
+    spec.file.name in pending && spec.program?.terminal == true && runtime.widgets.instance(spec)?.hasLiveTerminal == true
+}
+
+private fun DeskEdit.install(current: DeskState, target: DeskState) {
     val engine = runtime.widgets
     val layout = engine.layout
-    if (reverse) {
-        for (spec in engine.specs) if (spec.file.name in pending && spec.program?.terminal == true) {
-            require(engine.instance(spec)?.hasLiveTerminal != true) { "Close the new terminal before undo." }
-        }
-    }
     if (current.apps != target.apps || current.folders != target.folders) {
         require(current.screen == Screen.MAIN) { "Open the main screen first." }
         engine.shortcuts.replace(target.apps, target.folders)

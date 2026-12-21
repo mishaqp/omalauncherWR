@@ -24,10 +24,12 @@ internal fun etaCodexLimitDraft(
     } else current
     val turn = rows.dropWhile { it !== request }
     val plan = turn.asReversed().firstNotNullOfOrNull { it.turnPlan }
+    fun visible(text: String) = redact(etaVisibleReferenceText(text))
     val progress = buildString {
         fun section(title: Int, text: String, limit: Int) {
-            if (text.isBlank()) return
-            append("\n\n").append(label(title)).append('\n').append(etaBriefExcerpt(redact(text), limit))
+            val excerpt = visible(text)
+            if (excerpt.isBlank()) return
+            append("\n\n").append(label(title)).append('\n').append(etaBriefExcerpt(excerpt, limit))
         }
         val followUps = turn.drop(1).filter { it.role == "user" && !it.recoveryContinuation }
         section(R.string.eta_context_goal, followUps.takeLast(3).joinToString("\n") { it.savedRequestText() }, 500)
@@ -52,5 +54,5 @@ internal fun etaCodexLimitDraft(
     val prefix = label(R.string.eta_console_continue_prompt) + "\n\n" + label(R.string.eta_context_goal) + "\n"
     val used = prefix.codePointCount(0, prefix.length) + progress.codePointCount(0, progress.length)
     val room = (ETA_CONTEXT_BRIEF_LIMIT - used).coerceAtLeast(600)
-    return (prefix + etaBriefExcerpt(redact(request.savedRequestText()), room) + progress).etaPromptPrefix().trim()
+    return (prefix + etaBriefExcerpt(visible(request.savedRequestText()), room) + progress).etaPromptPrefix().trim()
 }

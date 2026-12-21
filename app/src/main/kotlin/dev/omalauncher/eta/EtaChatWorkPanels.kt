@@ -41,9 +41,16 @@ internal fun etaHandoffTarget(key: String?, consoles: List<EtaConsoleAgent>, pro
         ?: profiles.firstOrNull { it.conversationKey == target }?.let { EtaHandoffChoice(profileKey = it.conversationKey) }
 }
 
-internal fun etaRecoveryBlock(console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean): Int? = when {
+internal fun etaRecoveryBlock(
+    console: EtaConsoleAgent?, configured: Boolean, archAvailable: Boolean,
+    checks: List<EtaRecoveryCheck>?, lastStep: EtaSavedStep? = null,
+): Int? = when {
     console != null && !archAvailable -> R.string.eta_console_linux_stopped
     !configured -> R.string.eta_chat_profile_missing
+    console == null -> null
+    checks == null -> R.string.eta_recovery_read_failed
+    checks.isEmpty() && lastStep?.completed == false -> R.string.eta_recovery_uncertain
+    checks.any { it.step.blocksLocalReplay() } -> R.string.eta_recovery_uncertain
     else -> null
 }
 
@@ -167,30 +174,27 @@ internal fun EtaChatWorkPanels(
         EtaWorkPanel.Compact -> EtaCompactContextPanel(model, close, back)
         EtaWorkPanel.Memory -> key(model, etaPersonalOwner(model)) { EtaProjectNotesPanel(model, close, back) }
         EtaWorkPanel.Diagnostics -> EtaDiagnosticsSheet(onBack = back, onClose = close)
-        EtaWorkPanel.Recovery -> {
-            var checks by remember { mutableStateOf<List<EtaRecoveryCheck>>(emptyList()) }
-            var loading by remember { mutableStateOf(true) }
-            var problem by remember { mutableStateOf<Int?>(null) }
-            var recheck by remember(model.sessionId) { mutableIntStateOf(0) }
-            val blocked = if (model.loading) null else etaRecoveryBlock(model.consoleAgent, model.configured, model.archAvailable)
-            LaunchedEffect(model.sessionId, model.loading, recheck) {
-                loading = true
-                problem = null
+        EtaWorkPanel.Recovery -> key(model, model.loading, model.branchRevision) {
+            var recheck by remember { mutableIntStateOf(0) }
+            var inspection by remember(recheck) { mutableStateOf<Result<List<EtaRecoveryCheck>>?>(null) }
+            LaunchedEffect(recheck) {
                 if (model.loading) return@LaunchedEffect
-                try {
-                    checks = model.inspectRecovery()
+                inspection = try {
+                    Result.success(model.inspectRecovery())
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
-                    checks = emptyList()
-                    problem = R.string.eta_recovery_read_failed
+                } catch (error: Exception) {
+                    Result.failure(error)
                 }
-                loading = false
             }
-            EtaRecoverySheet(checks, loading, onClose = close, onContinue = {
+            val checks = inspection?.getOrNull()
+            val blocked = if (inspection == null) null else
+                etaRecoveryBlock(model.consoleAgent, model.configured, model.archAvailable, checks, model.lastStep)
+            val problem = blocked ?: R.string.eta_recovery_read_failed.takeIf { inspection?.isFailure == true }
+            EtaRecoverySheet(checks.orEmpty(), loading = inspection == null, onClose = close, onContinue = {
                 close()
                 model.resumeInterrupted()
-            }, onRecheck = { loading = true; recheck++ }, problem = blocked ?: problem,
+            }, onRecheck = { recheck++ }, problem = problem,
                 canContinue = model.hasInterruptedRun && model.canChooseOptions && blocked == null && !model.resumeWaitingForNetwork,
                 waitingForNetwork = model.resumeWaitingForNetwork)
         }

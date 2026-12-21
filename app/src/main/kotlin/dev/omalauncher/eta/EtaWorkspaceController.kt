@@ -52,7 +52,9 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
     var review by mutableStateOf<EtaWorkspaceReview?>(null)
         private set
     private var applied by mutableStateOf<EtaWorkspaceReview?>(null)
-    val result get() = applied?.takeIf { it.owner == model.privacyKey() }
+    val result get() = applied?.takeIf {
+        it.owner == model.privacyKey() && (status == R.string.eta_ws_applied || status == R.string.eta_console_busy)
+    }
     var status by mutableStateOf<Int?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -274,11 +276,14 @@ internal class EtaWorkspaceController(private val model: EtaChatModel) {
                     withContext(NonCancellable) {
                         require(allowed(change.owner) && EtaPrivacy.workspaceAllowed(context, model, change.request))
                         staged(file) {
-                            EtaDesk.undo(runtime, change.plan)
+                            if (!EtaDesk.undo(runtime, change.plan)) {
+                                status = R.string.eta_console_busy
+                                return@staged
+                            }
                             if (file != null) remove(file)
+                            applied = null
+                            status = R.string.eta_ws_reverted
                         }
-                        applied = null
-                        status = R.string.eta_ws_reverted
                     }
                 }
             } catch (cancelled: CancellationException) {

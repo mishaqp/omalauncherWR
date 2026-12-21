@@ -39,7 +39,7 @@ internal fun etaHandoffRecipient(config: EtaConfig, profiles: List<EtaConfig>): 
 }
 
 private fun etaHandoffExcerpt(text: String, credentials: List<EtaConfig>): String {
-    val visible = text.filterNot { it.category == CharCategory.FORMAT || it.isISOControl() && it != '\n' && it != '\t' }
+    val visible = etaVisibleReferenceText(text).filterNot { it.isISOControl() && it != '\n' && it != '\t' }
     return credentials.fold(visible) { result, config -> config.redact(result) }
 }
 

@@ -89,7 +89,7 @@ class EtaWorkshopWorkflowTest {
 
     @Test fun projectPicturesMustStillExistToRecoverAndAreRequiredAgainOnRetry() = runBlocking {
         val files = EtaWorkshopFiles(folder.newFolder(), folder.newFolder())
-        val image = EtaWorkshopImage.imported("project-photo.jpg", byteArrayOf(91, 24))
+        val image = EtaWorkshopImage.imported("a".repeat(127) + " .png", byteArrayOf(91, 24))
         val seed = files.fresh(EtaWorkshopKind.Game).forModel(api)
         files.save(seed.withMessage(EtaWorkshopMessageKind.User, "use the picture", projectImages = listOf(image.ref))
             .copy(assets = listOf(image.ref), pending = true))
@@ -106,6 +106,30 @@ class EtaWorkshopWorkflowTest {
         }!!.join()
         assertEquals(image.ref, session.state(seed.id)!!.resources.single().ref)
         assertEquals("use the picture", session.state(seed.id)!!.draft)
+    }
+
+    @Test fun reattachingASavedPictureRequiresItAgainAndKeepsRecoveryIntact() = runBlocking {
+        val files = EtaWorkshopFiles(folder.newFolder(), folder.newFolder())
+        val image = EtaWorkshopImage.imported("a".repeat(127) + " .png", byteArrayOf(91, 24))
+        val seed = files.fresh(EtaWorkshopKind.Game).forModel(api)
+        files.writeImage(seed.id, image)
+        files.save(seed.copy(assets = listOf(image.ref)))
+        val session = EtaWorkshopSession(files, this)
+        session.load()
+        val renamed = EtaWorkshopImage.imported("copy.jpg", image.bytes)
+        assertTrue(session.attachAsset(seed.id, renamed))
+        assertTrue(session.attachAsset(seed.id, image))
+        assertEquals(listOf(image.ref), session.state(seed.id)!!.resources.map { it.ref })
+        session.send(seed.id, api, "use it again", { EtaRunLease(CompletableDeferred(true), {}) {} }) { snapshot, _, _ ->
+            assertEquals(listOf(image.ref), snapshot.messages.last().projectImages)
+            assertEquals(listOf(image.ref), snapshot.assets)
+            throw IllegalStateException("HTTP 503")
+        }!!.join()
+        val reopened = EtaWorkshopSession(files, this)
+        reopened.load()
+        assertTrue(reopened.recoverDraft(seed.id))
+        assertEquals(image.ref, reopened.state(seed.id)!!.resources.single().ref)
+        assertArrayEquals(image.bytes, reopened.state(seed.id)!!.resources.single().bytes)
     }
 
     @Test fun failedRepairKeepsInstalledFilesAndDraftIntact() = runBlocking {

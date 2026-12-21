@@ -58,6 +58,17 @@ class EtaHandoffLimitTest {
         listOf("unrelated", "resume marker", "raw response", "secret", "file hash").forEach { assertFalse(it, it in text) }
     }
 
+    @Test fun quotaHandoffRemovesInvisibleTagsBeforeRedactingTheRequestAndProgress() {
+        val tag = String(Character.toChars(0xE0061))
+        val text = draft(listOf(
+            EtaMessage("user", "Check sec${tag}ret 👩‍💻"),
+            EtaMessage("assistant", "Found secre${tag}t"),
+        ))
+        assertFalse(tag in text)
+        assertTrue("Check ••• 👩‍💻" in text)
+        assertTrue("Found •••" in text)
+    }
+
     @Test fun continuationHonorsTheSummaryBoundaryAndNeverCopiesRawToolOutput() {
         val history = listOf(
             EtaMessage("user", "old task"),

@@ -189,7 +189,9 @@ class EtaApiNetworkTest {
         val chat = """data: {"choices":[{"delta":{"refusal":"No"}}]}"""
         val codex = """data: {"type":"response.refusal.delta","delta":"No"}"""
         val codexItem = """data: {"type":"response.output_item.done","output_index":0,"item":{"type":"message","role":"assistant","content":[{"type":"refusal","refusal":"No"}]}}"""
-        for (frame in listOf(chat, codex, codexItem)) {
+        val codexPart = """data: {"type":"response.content_part.added","output_index":0,"content_index":0,"part":{"type":"refusal","refusal":""}}"""
+        val added = codexItem.replace("output_item.done", "output_item.added")
+        for (frame in listOf(chat, codex, codexItem, codexPart, added)) {
             val stream = droppedStream("$frame\n\n", onRead = true)
             val error = runCatching {
                 if (frame == chat) readEtaChatResponse(stream, "text/event-stream") {} else readEtaCodexResponse(stream) {}

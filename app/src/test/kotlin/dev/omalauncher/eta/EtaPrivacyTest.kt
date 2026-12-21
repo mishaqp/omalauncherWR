@@ -44,6 +44,23 @@ class EtaPrivacyTest {
         }
     }
 
+    @Test fun queuedWritesNeedTheSameAccountProjectAndSufficientApproval() {
+        val project = "/root/example"
+        val file = JSONObject().put("path", "src/sample.txt")
+        val write = "arch_write_file"
+        val automatic = EtaToolAuthorization("owner", project, confirmed = false)
+        val confirmed = EtaToolAuthorization("owner", project, confirmed = true)
+        fun decision(policy: EtaPrivacyPolicy) = policy.decision(write, file, project)
+        assertTrue(automatic.permits("owner", project, decision(developer)))
+        assertFalse(automatic.permits("owner", project, decision(ordinary)))
+        val custom = EtaPrivacyPolicy(EtaPrivacyProfile.Custom, setOf("android_open_app"))
+        assertFalse(automatic.permits("owner", project, decision(custom)))
+        assertTrue(confirmed.permits("owner", project, decision(custom)))
+        assertFalse(confirmed.permits("owner", project, decision(custom.copy(disabled = setOf(write)))))
+        assertFalse(confirmed.permits("another", project, decision(ordinary)))
+        assertFalse(confirmed.permits("owner", "/root/other", decision(ordinary)))
+    }
+
     @Test fun secretsAreRejectedInPathsListsAndSelectedDirectories() {
         for (path in listOf("/root/.ssh/id_rsa", "test/.env.dev", "user.jks", ".aws/credentials", "/etc/shadow", ".codex/auth.json", "/proc/self/environ", ".git/config")) {
             assertEquals(EtaPrivacyDecision.Deny, developer.decision("arch_read_file", JSONObject().put("path", path)))
@@ -111,6 +128,9 @@ class EtaPrivacyTest {
     @Test fun terminalSelectionIsBoundedAndRedactedBeforeReview() {
         assertNull(etaTerminalExcerpt("-----BEGIN PRIVATE KEY-----\nnever share"))
         assertNull(etaTerminalExcerpt("  \t\n"))
+        val marker = String(Character.toChars(0xE0061))
+        assertEquals("[redacted]\nOK", etaTerminalExcerpt("tok${marker}en=never\nOK"))
+        assertNull(etaTerminalExcerpt("-----BEGIN PRI${marker}VATE KEY-----\nnever share"))
         val content = "build complete\napi_key=never\ntok\u200ben=never\nhttps://user:never@example.org\nOK"
         assertEquals("build complete\n[redacted]\n[redacted]\n[redacted]\nOK", etaTerminalExcerpt(content))
         val recent = etaTerminalExcerpt((1..80).joinToString("\n") { "row $it" })

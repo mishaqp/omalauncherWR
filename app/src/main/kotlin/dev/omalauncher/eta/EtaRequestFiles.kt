@@ -11,6 +11,10 @@ internal fun etaApiCheckpoint(rows: List<EtaMessage>, redact: (String) -> String
 
 internal data class EtaOutgoingFiles(val items: List<EtaAttachment>, val includesReference: Boolean)
 
+internal fun EtaDraft.forSavedResume(): EtaDraft =
+    if (quote == null && (text.isBlank() || etaReferenceContinuation(text))) this
+    else EtaDraft(referenceOverride = false)
+
 internal fun etaDraftFiles(
     draft: EtaDraft, history: List<EtaMessage>, references: List<EtaAttachment.Image>,
     interrupted: Boolean, canAttachImages: Boolean,

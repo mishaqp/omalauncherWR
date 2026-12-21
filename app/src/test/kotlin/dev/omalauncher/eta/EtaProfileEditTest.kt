@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,6 +80,25 @@ class EtaProfileEditTest {
         assertEquals("", customAdded.active!!.apiKey)
         assertEquals(original.active, customAdded.forConversation("OPENAI:chat"))
         assertEquals(customAdded, EtaProfilesCodec.decode(EtaProfilesCodec.encode(customAdded)))
+    }
+
+    @Test
+    fun profileWritesLeaveRoomForTheIvAndTagWithinTheReadLimit() {
+        fun profiles(token: String, suffix: String = ""): EtaProfiles {
+            val session = old.copy(refreshToken = token)
+            return EtaProfiles(null, List(16) {
+                EtaConfig("", "模型-$it" + if (it == 0) suffix else "", codex, session)
+            })
+        }
+        val maxBytes = 1_048_576 - 12 - 16
+        val remaining = maxBytes - EtaProfilesCodec.encode(profiles("x")).encodeToByteArray().size
+        val token = "x".repeat(1 + remaining / 16)
+        val suffix = "a".repeat(remaining % 16)
+        val fits = profiles(token, suffix)
+        val encoded = EtaProfilesCodec.encode(fits)
+        assertEquals(maxBytes, encoded.encodeToByteArray().size)
+        assertEquals(fits, EtaProfilesCodec.decode(encoded))
+        assertThrows(IllegalArgumentException::class.java) { EtaProfilesCodec.encode(profiles(token, suffix + "a")) }
     }
 
     @Test

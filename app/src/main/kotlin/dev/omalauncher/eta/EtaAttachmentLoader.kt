@@ -62,6 +62,8 @@ private fun basename(name: String?): String {
     }.trim().trimEnd('.')
 }
 
+internal fun String.trimAttachmentStemEnd() = trimEnd { it == '.' || it.isWhitespace() }
+
 internal fun etaAttachmentName(name: String?, image: Boolean): String {
     val clean = basename(name)
     val rawExtension = clean.substringAfterLast('.', "")
@@ -72,8 +74,8 @@ internal fun etaAttachmentName(name: String?, image: Boolean): String {
         clean.isEmpty() -> ".txt"
         else -> ""
     }
-    val stem = (if (preserve) clean.substringBeforeLast('.') else clean).trim('.').trim().ifBlank { "attachment" }
-    return stem.etaTextPrefix(MAX_NAME - suffix.length) + suffix
+    val stem = (if (preserve) clean.substringBeforeLast('.') else clean).trimStart { it == '.' || it.isWhitespace() }
+    return stem.etaTextPrefix(MAX_NAME - suffix.length).trimAttachmentStemEnd().ifEmpty { "attachment" } + suffix
 }
 
 internal fun etaRasterAttachment(mime: String?, name: String?, header: ByteArray): Boolean {

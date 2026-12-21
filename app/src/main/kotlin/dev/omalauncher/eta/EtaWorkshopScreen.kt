@@ -416,7 +416,7 @@ internal fun EtaWorkshopScreen(
                     EtaActionRow(stringResource(R.string.eta_workshop_attach_screenshot), EtaIcon.Chat,
                         enabled = state.screenshots.size < ETA_ATTACHMENT_IMAGE_COUNT) { pick(false) }
                     EtaActionRow(stringResource(R.string.eta_workshop_attach_asset), EtaIcon.Frame,
-                        enabled = (state.resources.map { it.ref } + project.assets).distinctBy { it.id }.size < ETA_WORKSHOP_ASSET_LIMIT) { pick(true) }
+                        enabled = state.resources.size < ETA_WORKSHOP_ASSET_LIMIT) { pick(true) }
                 }
             }
         }

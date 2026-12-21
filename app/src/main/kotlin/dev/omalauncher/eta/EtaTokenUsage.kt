@@ -23,6 +23,10 @@ internal fun JSONObject.tokenBreakdown(): EtaTokenBreakdown? {
     val usage = optJSONObject("usage") ?: optJSONObject(ETA_USAGE) ?: return null
     val input = usage.count("prompt_tokens") ?: usage.count("input_tokens") ?: return null
     val output = usage.count("completion_tokens") ?: usage.count("output_tokens") ?: return null
+    if (usage.has("total_tokens")) {
+        val total = usage.count("total_tokens") ?: return null
+        if (input + output > total) return null
+    }
     val details = usage.optJSONObject("prompt_tokens_details") ?: usage.optJSONObject("input_tokens_details")
     val cached = details?.count("cached_tokens") ?: usage.count("prompt_cache_hit_tokens")
     return EtaTokenBreakdown(input, output, cached?.takeIf { it <= input })

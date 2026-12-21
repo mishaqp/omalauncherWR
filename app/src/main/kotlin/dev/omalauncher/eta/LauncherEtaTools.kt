@@ -14,6 +14,23 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+private const val APP_BACKGROUND = "Eta is in the background. Reopen this chat before opening an app window."
+
+internal suspend fun etaLaunchApp(
+    canPresentWindows: () -> Boolean,
+    denied: () -> EtaToolResult?,
+    refresh: (suspend () -> Unit)? = null,
+    launch: suspend () -> EtaToolResult,
+): EtaToolResult {
+    fun blocked() = if (canPresentWindows()) denied() else etaError(APP_BACKGROUND)
+    if (refresh != null) {
+        blocked()?.let { return it }
+        refresh()
+    }
+    currentCoroutineContext().ensureActive()
+    return blocked() ?: launch()
+}
+
 internal class LauncherEtaTools(
     private val runtime: Runtime,
     private val context: Context,
@@ -73,7 +90,7 @@ internal class LauncherEtaTools(
         if (interrupted) return@withContext etaError("User intervened. Not started.")
         if (model != null && (model.profileMissing || recipient != model.privacyKey())) return@withContext etaError("Account changed.")
         if ((name == "android_open_app" || name == "arch_open_app") && !canPresentWindows()) {
-            return@withContext etaError("Eta is in the background. Reopen this chat before opening an app window.")
+            return@withContext etaError(APP_BACKGROUND)
         }
         if (name in etaScreenTools) return@withContext screenTool(name, arguments)
         val owner = model?.privacyKey()
@@ -84,7 +101,8 @@ internal class LauncherEtaTools(
         if ((name == ANDROID_ROOT_RUN || access != null) && !trusted()) {
             return@withContext etaError("Android root is unavailable for this request. Do not retry.")
         }
-        if (model != null && !EtaPrivacy.authorize(context, model, name, arguments, access != null)) {
+        val authorization = model?.let { EtaPrivacy.authorize(context, it, name, arguments, access != null) }
+        if (model != null && authorization == null) {
             return@withContext etaError("Permission declined. Do not retry or use another tool to bypass the decision.")
         }
         if (interrupted) return@withContext etaError("User intervened. Not started.")
@@ -103,11 +121,24 @@ internal class LauncherEtaTools(
             return@withContext if (name == "workspace_state") controller.state(arguments) else controller.change(arguments)
         }
         if (name in setOf(ANDROID_ROOT_RUN, "arch_run", "arch_write_file", "arch_install_package", "arch_open_app", "android_open_app", "owl_write")) {
+            fun stillAuthorized(): Boolean {
+                val chat = model ?: return true
+                if (chat.profileMissing || workspace != chat.workspace) return false
+                val key = chat.privacyKey()
+                val decision = EtaPrivacy.load(context, key).decision(name, arguments, workspace, access != null)
+                return authorization?.permits(key, workspace, decision) == true
+            }
+            fun denied() = when {
+                interrupted || name == "android_open_app" && EtaTasks.manualControl -> etaError("User intervened. Not started.")
+                !stillAuthorized() -> etaError("Permission withdrawn.")
+                access != null && !trusted() -> etaError("Root permission withdrawn.")
+                else -> null
+            }
             return@withContext EtaWorkspaceWrites.mutex.withLock {
-                if (interrupted || name == "android_open_app" && EtaTasks.manualControl) etaError("User intervened. Not started.")
-                else if (model != null && (owner != model.privacyKey() || !EtaPrivacy.allowed(context, name, model))) etaError("Permission withdrawn.")
-                else if (access != null && !trusted()) etaError("Root permission withdrawn.")
-                else if (name == ANDROID_ROOT_RUN) {
+                if (name == "android_open_app") return@withLock etaLaunchApp(canPresentWindows, ::denied) { invokeTool(name, arguments) }
+                if (name == "arch_open_app") return@withLock openApp(arguments, ::denied)
+                denied()?.let { return@withLock it }
+                if (name == ANDROID_ROOT_RUN) {
                     val result = arch.executeRoot(arguments, requireNotNull(access), requireNotNull(model).credentials)
                     if (trusted()) result else EtaToolResult("Root permission withdrawn.", isError = true, outcomeUnknown = true)
                 } else invokeTool(name, arguments)
@@ -218,7 +249,6 @@ internal class LauncherEtaTools(
             "launcher_state" -> if (arguments.length() == 0) launcherState() else etaError("launcher_state takes no arguments.")
             "arch_install_package" -> install(arguments)
             "arch_list_apps" -> listApps(arguments)
-            "arch_open_app" -> openApp(arguments)
             else -> routed[name]?.execute(name, arguments) ?: etaError("Unknown Eta tool.")
         }
 
@@ -285,16 +315,16 @@ internal class LauncherEtaTools(
         return EtaToolResult(JSONObject().put("apps", JSONArray(entries)).put("total", matches.size).toString())
     }
 
-    private suspend fun openApp(args: JSONObject): EtaToolResult {
+    private suspend fun openApp(args: JSONObject, denied: () -> EtaToolResult?): EtaToolResult {
         val id = args.opt("id") as? String
         if (!args.only("id") || id.isNullOrBlank() || id.length > 255) return etaError("Use an exact desktop ID returned by arch_list_apps.")
         if (!runtime.linuxRunning) return etaError("The launcher's Arch session is not running.")
-        runtime.linuxApps.refresh()
-        val app = runtime.linuxApps.apps.firstOrNull { it.id == id } ?: return etaError("No installed desktop entry has that ID.")
-        currentCoroutineContext().ensureActive()
-        if (!runtime.linuxRunning) return etaError("The launcher's Arch session stopped.")
-        runtime.launch(app)
-        return EtaToolResult(JSONObject().put("launchRequested", id).put("name", app.name).toString())
+        return etaLaunchApp(canPresentWindows, denied, runtime.linuxApps::refresh) {
+            val app = runtime.linuxApps.apps.firstOrNull { it.id == id } ?: return@etaLaunchApp etaError("No installed desktop entry has that ID.")
+            if (!runtime.linuxRunning) return@etaLaunchApp etaError("The launcher's Arch session stopped.")
+            runtime.launch(app)
+            EtaToolResult(JSONObject().put("launchRequested", id).put("name", app.name).toString())
+        }
     }
 
     private fun nativeSpecs(): List<EtaToolSpec> {

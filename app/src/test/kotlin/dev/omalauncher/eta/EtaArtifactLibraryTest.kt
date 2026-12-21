@@ -207,6 +207,35 @@ class EtaArtifactLibraryTest {
         assertEquals(setOf("one", "two"), kept.map { reopened.bytes(it.artifact)?.decodeToString() }.toSet())
     }
 
+    @Test fun longTextNamesKeepTheirCopiesAfterTheLibraryReopens() {
+        val vault = MemoryVault()
+        val stem = "a".repeat(91)
+        val files = listOf(EtaAttachment.Text("$stem.ini", "first"), EtaAttachment.Text("$stem note", "second"),
+            EtaAttachment.Text("short.ini", "third"))
+        EtaArtifactLibrary(vault).collectSentTexts(chat, null, revision, files)
+        val reopened = EtaArtifactLibrary(vault)
+        reopened.entries()
+        val saved = reopened.chatFiles(chat, null).getValue(revision).sortedBy { it.slot }.map { it.artifact }
+        assertEquals(files.map { it.name }, saved.map { it.label })
+        assertEquals(listOf("$stem.txt", "$stem.txt", "short.ini.txt"), saved.map { it.name })
+        assertEquals(files.map { it.content }, saved.map { reopened.bytes(it)?.decodeToString() })
+    }
+
+    @Test fun existingTextCopiesWithADotAtTheTruncationPointSurviveCleanup() {
+        val vault = MemoryVault()
+        val stem = "a".repeat(91)
+        val file = EtaAttachment.Text("old.txt", "original")
+        EtaArtifactLibrary(vault).collectSentTexts(chat, null, revision, listOf(file))
+        val index = "artifact-index-v1"
+        val contents = checkNotNull(vault.read(index, 256 * 1024)).decodeToString()
+        vault.write(index, contents.replace("old.txt", "$stem..txt").encodeToByteArray())
+        val reopened = EtaArtifactLibrary(vault)
+        reopened.entries()
+        val saved = reopened.chatFiles(chat, null).getValue(revision).single().artifact
+        assertEquals("$stem.txt", saved.name)
+        assertEquals("original", reopened.bytes(saved)?.decodeToString())
+    }
+
     @Test fun indexedOutputsOpenSavedVersionsAndNeverReadAnotherFileByName() = withGuest { root, guest ->
         val file = output(root, "docs/example.md", "old")
         val widget = File(root, EtaWorkspace.WIDGETS.removePrefix("/") + "/new.owl")

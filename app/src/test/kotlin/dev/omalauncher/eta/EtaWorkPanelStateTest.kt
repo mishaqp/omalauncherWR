@@ -41,10 +41,33 @@ class EtaWorkPanelStateTest {
 
     @Test fun recoveryRequiresArchForConsoleChatsAndAProfileForApiChats() {
         for (console in listOf(codex, qwen)) {
-            assertEquals(R.string.eta_console_linux_stopped, etaRecoveryBlock(console, configured = true, archAvailable = false))
-            assertNull(etaRecoveryBlock(console, configured = true, archAvailable = true))
+            assertEquals(R.string.eta_console_linux_stopped, etaRecoveryBlock(console, true, false, emptyList()))
+            assertNull(etaRecoveryBlock(console, true, true, emptyList()))
         }
-        assertEquals(R.string.eta_chat_profile_missing, etaRecoveryBlock(null, configured = false, archAvailable = true))
-        assertNull(etaRecoveryBlock(null, configured = true, archAvailable = false))
+        assertEquals(R.string.eta_chat_profile_missing, etaRecoveryBlock(null, false, true, emptyList()))
+        assertNull(etaRecoveryBlock(null, true, false, emptyList()))
+    }
+
+    @Test fun anUnreadableJournalBlocksLocalRecoveryUntilASuccessfulRecheck() {
+        assertEquals(R.string.eta_recovery_read_failed, etaRecoveryBlock(codex, true, true, checks = null))
+        assertNull(etaRecoveryBlock(codex, true, true, checks = emptyList()))
+        assertNull(etaRecoveryBlock(null, true, false, checks = null))
+    }
+
+    @Test fun manualRecoveryBlocksUnresolvedLocalActionsButAllowsApiAndReadOnlySteps() {
+        val search = EtaRecoveryCheck(EtaRecoveryStep("req:1", "webSearch", EtaToolStatus.Running), emptyList())
+        val command = EtaRecoveryCheck(EtaRecoveryStep("req:2", "commandExecution", EtaToolStatus.Stopped), emptyList())
+        val checks = listOf(search, command)
+        assertEquals(R.string.eta_recovery_uncertain, etaRecoveryBlock(qwen, true, true, checks))
+        assertNull(etaRecoveryBlock(null, true, false, checks))
+        assertNull(etaRecoveryBlock(qwen, true, true, listOf(search)))
+        val unresolved = search.copy(step = search.step.copy(unresolvedEarlier = true))
+        assertEquals(R.string.eta_recovery_uncertain, etaRecoveryBlock(codex, true, true, listOf(unresolved)))
+    }
+
+    @Test fun anUnfinishedLegacyStepStillBlocksLocalRecoveryWhenItsLabelCannotBeShown() {
+        val last = EtaSavedStep("legacy command", completed = false)
+        assertEquals(R.string.eta_recovery_uncertain, etaRecoveryBlock(codex, true, true, emptyList(), last))
+        assertNull(etaRecoveryBlock(codex, true, true, emptyList(), last.copy(completed = true)))
     }
 }

@@ -23,6 +23,23 @@ class EtaRequestFilesTest {
         }
     }
 
+    @Test fun recoveryButtonCannotConsumeAttachmentsFromAnUnsentRequest() {
+        val history = listOf(EtaMessage("user", "Analyze", attachmentNames = listOf(source.name), imageAttachmentNames = listOf(source.name)))
+        val draft = EtaDraft("Another question", listOf(notes, detail), referenceOverride = true)
+        val quoted = EtaDraft(attachments = listOf(notes), quote = EtaQuote(0, "0".repeat(64), "Other task"))
+        fun resume(pending: EtaDraft) = etaDraftFiles(pending.forSavedResume(), history, listOf(source), true, true)
+        for (unrelated in listOf(draft, quoted, draft.copy(attachments = emptyList()))) {
+            val request = unrelated.forSavedResume()
+            assertTrue(request.attachments.isEmpty())
+            assertEquals(EtaOutgoingFiles(emptyList(), false), resume(unrelated))
+        }
+        assertEquals(listOf(notes, detail), draft.attachments)
+        assertEquals(listOf(source), resume(EtaDraft()).items)
+        assertTrue(resume(EtaDraft(referenceOverride = false)).items.isEmpty())
+        assertEquals(listOf(notes), resume(EtaDraft(attachments = listOf(notes))).items)
+        assertEquals(listOf(detail), resume(EtaDraft("Продолжай", listOf(detail))).items)
+    }
+
     @Test fun newlySelectedFilesWinOverAutomaticReuseAndThePreviewMatchesTheWire() {
         val history = listOf(EtaMessage("user", "Analyze", attachmentNames = listOf(source.name), imageAttachmentNames = listOf(source.name)))
         fun plan(draft: EtaDraft, supported: Boolean = true) = etaDraftFiles(draft, history, listOf(source), true, supported)
