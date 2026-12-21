@@ -70,6 +70,9 @@ jobs:
       - name: Build and lint
         run: ./gradlew :app:assembleFossDebug :app:lintFossDebug :app:lintPlayDebug
 
+      - name: Test Eta and OWL on a narrow Android 17 screen with large text
+        run: ./gradlew -PetaUiTests=true :app:testFossDebugUnitTest --tests '*EtaComposeUiTest'
+
       # The log shows only which test failed; its report has the message and the stack trace.
       - name: Upload test reports
         if: failure()

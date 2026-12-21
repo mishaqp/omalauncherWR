@@ -14,6 +14,7 @@ val uploadKey = rootProject.file("keystore.properties").takeIf { it.exists() }
 val prootNdk = rootProject.file("scripts/fetch-proot.sh").readLines().first { it.startsWith("NDK_VERSION=") }.substringAfter('=')
 
 val sherpaAar = file("libs/sherpa-onnx.aar")
+val etaUiTests = providers.gradleProperty("etaUiTests").orNull.toBoolean()
 
 android {
     namespace = "dev.omalauncher"
@@ -64,7 +65,11 @@ android {
     bundle { language { enableSplit = false } }
 
     // android.util.Log and friends are no-ops in JVM tests instead of throwing.
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = !etaUiTests
+        unitTests.isIncludeAndroidResources = etaUiTests
+    }
+    if (etaUiTests) sourceSets.getByName("test").kotlin.srcDir("src/uiTest/kotlin")
 
     signingConfigs {
         create("release") {
@@ -90,6 +95,13 @@ android {
 }
 
 tasks.withType<Test>().configureEach {
+    if (etaUiTests) {
+        maxHeapSize = "1536m"
+        providers.gradleProperty("robolectricSdkDir").orNull?.let { dir ->
+            systemProperty("robolectric.offline", "true")
+            systemProperty("robolectric.dependency.dir", dir)
+        }
+    }
     inputs.dir("src/main/assets/widgets")
     inputs.dir("src/main/cpp")
     inputs.dir("src/main/assets")
@@ -253,6 +265,10 @@ dependencies {
     // Play's library brings fragment 1.0.0, too old for registerForActivityResult.
     "playImplementation"(libs.androidx.fragment)
     testImplementation(libs.junit)
+    if (etaUiTests) {
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testImplementation("androidx.compose.ui:ui-test-junit4:1.13.0")
+    }
     // android.jar only has stubs of org.json.
     testImplementation(libs.org.json)
 }
