@@ -75,9 +75,9 @@ class TerminalSessionTest {
     }
 
     @Test fun ctrlCInterrupts() {
-        val s = sh("echo ready; sleep 30; echo not interrupted")
+        val s = sh("echo ready; read -r line; echo not interrupted")
         s.awaitText("ready")
-        s.press(VtKey.C, Vt.CTRL, unshifted = 'c'.code)
+        assertTrue(s.press(VtKey.C, Vt.CTRL, unshifted = 'c'.code))
         assertEquals(128 + 2, s.awaitExit())
     }
 
