@@ -3070,10 +3070,12 @@ internal class EtaChatModel(
                     autosave?.offer(runRevision, streamed)
                 }
                 liveReply = replyStream
-                fun clearPreview() {
-                    autosave?.stop()
+                suspend fun clearPreview(discard: Boolean = false) {
                     replyStream.clear()
+                    val stale = runRevision.takeIf { discard && autosave != null && streamed.isNotBlank() }
                     streamed = ""
+                    autosave?.stop()
+                    if (stale != null) withinStore { store.archive.clearPartial(id, stale, requestConfig.conversationKey) }
                 }
                 checkpoint(withPrompt, images = freshReference, initial = true)
                 tagSession(requestConfig.provider.name, id)
@@ -3193,7 +3195,7 @@ internal class EtaChatModel(
                         when (event) {
                             is EtaEvent.Progress -> telemetry = telemetry?.let { prior ->
                                 val nextRound = event.phase == EtaPhase.Requesting && event.round != prior.round
-                                if (nextRound || event.retry != null) clearPreview()
+                                if (nextRound || event.retry != null) clearPreview(discard = true)
                                 prior.progress(event, SystemClock.elapsedRealtime())
                             }
                             is EtaEvent.Summary -> {
@@ -3361,7 +3363,8 @@ internal class EtaChatModel(
                     val partial = streamed.takeIf { outcome != EtaRunOutcome.Completed && turnResponse == null && it.isNotBlank() }
                     if (turnResponse == null) turnResponse = partial
                     val journal = cards.takeIf { it.isNotEmpty() }?.let { EtaMessage("activity", "", journal = it) }
-                    val rowsWithReply = persisted + listOfNotNull(partial?.let {
+                    val pendingReply = partial?.takeIf { autosave != null }
+                    val rowsWithReply = persisted + listOfNotNull(partial?.takeIf { pendingReply == null }?.let {
                         EtaMessage("assistant", it, providerOrigin = acceptedConfig?.provider.takeIf { originalLocal == null })
                     }, unsavedSteer, journal)
                     val finalRows = placeEtaTurnPlan(rowsWithReply, requestIndex, turnPlan?.copy(outcome = outcome))
@@ -3374,6 +3377,14 @@ internal class EtaChatModel(
                             outcome = EtaRunOutcome.Failed
                             diagnosticIssue = EtaDiagnosticsIssue.History
                             notice = if (failure is EtaHistoryFull) R.string.eta_chat_history_full else R.string.eta_chat_storage_error
+                        }
+                    }
+                    val owner = acceptedConfig?.conversationKey
+                    val version = runRevision
+                    if (pendingReply != null && owner != null && version != null) {
+                        recoveredReply = pendingReply
+                        if (!withinStore { store.archive.savePartial(id, version, owner, pendingReply) }.getOrDefault(false)) {
+                            notice = R.string.eta_chat_storage_error
                         }
                     }
                     showTranscript(finalRows)

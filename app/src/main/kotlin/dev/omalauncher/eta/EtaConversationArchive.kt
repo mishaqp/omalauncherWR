@@ -354,6 +354,12 @@ internal class EtaConversationArchive(
         true
     }
 
+    fun clearPartial(id: String, expected: String, owner: String) = synchronized(lock) {
+        require(etaConversationIdValid(id))
+        val current = readIndex().firstOrNull { it.summary.id == id } ?: return@synchronized
+        if (current.acceptsPartial(expected, owner)) delete(partialName(id))
+    }
+
     private fun partial(entry: Entry): String? {
         val owner = entry.profileKey ?: return null
         if (!entry.acceptsPartial(entry.revision, owner)) return null
@@ -367,7 +373,7 @@ internal class EtaConversationArchive(
     }
 
     private fun discardPartial(entry: Entry) {
-        if (entry.inFlight && entry.localCodex == null) runCatching { delete(partialName(entry.summary.id)) }
+        if (entry.inFlight && entry.localCodex == null) runCatching { delete(partialName(entry.summary.id)) }.getOrNull()
     }
 
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {

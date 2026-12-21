@@ -2,6 +2,7 @@ package dev.omalauncher.eta
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -27,9 +28,9 @@ internal class EtaReplyAutosave(
         }
     }
 
-    fun stop() {
+    suspend fun stop() {
         pending = null
-        job?.cancel()
+        job?.cancelAndJoin()
         job = null
     }
 }

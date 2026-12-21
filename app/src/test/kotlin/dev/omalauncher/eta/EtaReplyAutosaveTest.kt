@@ -67,6 +67,20 @@ class EtaReplyAutosaveTest {
         assertFalse(files.containsKey(old.first))
     }
 
+    @Test fun resettingAStreamDiscardsOnlyThatAttemptBeforeRetrying() {
+        val store = open()
+        val first = store.save(id, null, rows, inFlight = true, profileKey = account).revision!!
+        store.savePartial(id, first, account, "first")
+        store.clearPartial(id, first, another)
+        assertEquals("first", open().history(id).partialReply)
+        store.clearPartial(id, first, account)
+        assertNull(open().history(id).partialReply)
+        val second = store.save(id, first, rows, inFlight = true).revision!!
+        store.savePartial(id, second, account, "second")
+        store.clearPartial(id, first, account)
+        assertEquals("second", open().history(id).partialReply)
+    }
+
     @Test fun deletionAndDeferredRetryAreExclusiveWithRecovery() {
         val store = open()
         val first = store.save(id, null, rows, inFlight = true, profileKey = account).revision!!
