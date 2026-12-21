@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Koncept zprávy se nepodařilo načíst nebo uložit.</string>
+    <string name="eta_studio_replace_with">Nahradit za</string>
+    <string name="eta_studio_replace_all">Nahradit vše</string>
+    <string name="eta_studio_previews">Vykreslené náhledy %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Některé kontroly nebyly provedeny.</string>
+</resources>

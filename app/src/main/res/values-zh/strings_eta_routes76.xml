@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">记住角色的模型分配</string>
+    <string name="eta_route_forget">清除角色分配</string>
+    <string name="eta_route_rates">输入价格</string>
+    <string name="eta_route_price">每百万个输入令牌的价格</string>
+    <string name="eta_route_budget">为规划和测试选用输入价格更低的模型</string>
+    <string name="eta_route_hint">请使用同一币种输入费率。价格未知时请留空。只有已分配、输入费率已知且更低的模型，才能替换规划或测试模型。发送前请确认接收者。</string>
+    <string name="eta_route_vision">优先用于 OWL 屏幕截图</string>
+    <string name="eta_route_vision_pick">屏幕截图首选</string>
+</resources>

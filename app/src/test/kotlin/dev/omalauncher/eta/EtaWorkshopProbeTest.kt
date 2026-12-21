@@ -2,12 +2,73 @@ package dev.omalauncher.eta
 
 import dev.omalauncher.widgets.lang.Compiler
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
 class EtaWorkshopProbeTest {
     private fun app(body: String) = etaCheckWorkshopSource("""app "Trial" { meta { owl: 34 }; $body }""")
+
+    @Test fun checksTheGeneratedWidgetAtEachSizeWithoutAskingForAnotherBuild() = runBlocking {
+        var requests = 0
+        val frames = mutableListOf<EtaWorkshopFrameSize>()
+        val reply = etaTestWorkshopReply(check = { etaCheckWorkshopSource(it, kind = EtaWorkshopKind.Widget) },
+            render = { checked, scenario ->
+                assertEquals(ETA_BATTERY.trim(), checked.source)
+                frames += scenario.frame(checked.program, 2f)
+                true
+            }) { _, _ ->
+            requests++
+            ETA_BATTERY
+        } as EtaWorkshopReply.Build
+        assertEquals(1, requests)
+        val report = requireNotNull(reply.checked.checks)
+        assertTrue(report.verified)
+        assertEquals(3, report.rendered)
+        assertEquals(3, frames.distinct().size)
+        assertTrue(frames.all { it.cells != null && it.width > 0 && it.height > 0 })
+    }
+
+    @Test fun anUnavailableDisplayKeepsTheCheckedDraftWithoutClaimingVisualVerification() = runBlocking {
+        var calls = 0
+        val reply = etaTestWorkshopReply(check = { etaCheckWorkshopSource(it) },
+            render = { _, scenario ->
+                if (scenario.width < 400) error("no display")
+                scenario.height > scenario.width
+            }) { _, _ ->
+            calls++
+            """app "Clock" { meta { owl: 8 }; Text { text: "time" } }"""
+        } as EtaWorkshopReply.Build
+        val checks = requireNotNull(reply.checked.checks)
+        assertEquals(1, calls)
+        assertTrue(checks.passed)
+        assertEquals(1, checks.rendered)
+        assertFalse(checks.verified)
+        assertFalse(etaWorkshopProbe(reply.checked).verified)
+    }
+
+    @Test fun cancellingAPreviewDeletesBothFramesAndStopsFurtherChecks() = runBlocking {
+        var calls = 0
+        var output: File? = null
+        try {
+            etaTestWorkshopReply(check = { etaCheckWorkshopSource(it) },
+                render = { _, _ ->
+                    calls++
+                    withEtaWorkshopPreviewFile(File(System.getProperty("java.io.tmpdir"))) { out ->
+                        output = out
+                        File(out.path + ".tmp").writeText("incomplete")
+                        throw CancellationException()
+                    }
+                }) { _, _ -> """app "Test" { meta { owl: 8 }; Text { text: "ok" } }""" }
+            fail("Cancellation must stop verification")
+        } catch (_: CancellationException) {
+            assertEquals(1, calls)
+            val file = requireNotNull(output)
+            assertFalse(file.exists())
+            assertFalse(File(file.path + ".tmp").exists())
+        }
+    }
 
     @Test fun bundledDraftsRunInPortraitAndLandscapeWithFreshLocalState() {
         val widget = etaCheckWorkshopSource(ETA_BATTERY, kind = EtaWorkshopKind.Widget)

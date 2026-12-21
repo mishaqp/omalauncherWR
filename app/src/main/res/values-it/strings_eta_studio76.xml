@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Impossibile leggere o salvare la bozza del messaggio.</string>
+    <string name="eta_studio_replace_with">Sostituisci con</string>
+    <string name="eta_studio_replace_all">Sostituisci tutto</string>
+    <string name="eta_studio_previews">Anteprime visualizzate %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Alcuni controlli non sono stati eseguiti.</string>
+</resources>

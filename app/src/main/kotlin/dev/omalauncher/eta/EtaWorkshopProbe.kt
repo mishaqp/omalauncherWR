@@ -13,6 +13,7 @@ import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.TriggerKind
@@ -27,21 +28,27 @@ import kotlin.math.roundToLong
 
 internal data class EtaWorkshopProbeScenario(
     val width: Int, val height: Int, val cells: Pair<Int, Int>?,
-    val steps: Int = 0, val diagnostic: String? = null, val inconclusive: Boolean = false,
+    val steps: Int = 0, val diagnostic: String? = null, val inconclusive: Boolean = false, val rendered: Boolean = false,
 )
 
 internal data class EtaWorkshopProbeReport(val scenarios: List<EtaWorkshopProbeScenario>) {
     val diagnostic = scenarios.firstOrNull { !it.inconclusive && it.diagnostic != null }?.diagnostic
     val passed = scenarios.isNotEmpty() && diagnostic == null && scenarios.none { it.inconclusive }
 
+    val rendered = scenarios.count { it.rendered }
+    val verified = passed && rendered == scenarios.size
+
     fun requirePassed() {
         require(diagnostic == null) { diagnostic.orEmpty() }
     }
 }
 
+internal fun etaWorkshopProbeColumns(program: Program) =
+    maxOf(6, program.minSize.first, program.size?.first ?: 0).coerceAtMost(12)
+
 internal fun etaWorkshopProbe(checked: EtaWorkshopChecked): EtaWorkshopProbeReport {
     val program = checked.program
-    val columns = maxOf(6, program.minSize.first, program.size?.first ?: 0).coerceAtMost(12)
+    val columns = etaWorkshopProbeColumns(program)
     val sizes = etaWorkshopSizes(program, columns)
     val minSize = program.minSize.takeIf { sizes.isNotEmpty() }?.let { (w, h) -> minOf(w, columns) to minOf(h, 24) }
     val cases = listOf(

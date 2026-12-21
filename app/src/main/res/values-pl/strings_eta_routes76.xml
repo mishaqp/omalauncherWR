@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Zapamiętaj modele przypisane do ról</string>
+    <string name="eta_route_forget">Zapomnij przypisania</string>
+    <string name="eta_route_rates">Ceny danych wejściowych</string>
+    <string name="eta_route_price">Cena za milion tokenów wejściowych</string>
+    <string name="eta_route_budget">Użyj niższych stawek za dane wejściowe przy planowaniu i testach</string>
+    <string name="eta_route_hint">Podaj stawki w tej samej walucie. Nieznane ceny pozostaw puste. Model do planowania lub testów mogą zastąpić tylko przypisane modele ze znaną niższą stawką za dane wejściowe. Przed wysłaniem sprawdź odbiorców.</string>
+    <string name="eta_route_vision">Preferuj dla zrzutów ekranu OWL</string>
+    <string name="eta_route_vision_pick">Preferowany model do zrzutów ekranu</string>
+</resources>

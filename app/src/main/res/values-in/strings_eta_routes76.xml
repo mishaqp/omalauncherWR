@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Ingat model untuk setiap peran</string>
+    <string name="eta_route_forget">Lupakan penetapan peran</string>
+    <string name="eta_route_rates">Harga input</string>
+    <string name="eta_route_price">Harga per satu juta token input</string>
+    <string name="eta_route_budget">Gunakan harga input yang lebih rendah untuk perencanaan dan pengujian</string>
+    <string name="eta_route_hint">Masukkan tarif dalam mata uang yang sama. Kosongkan harga yang tidak diketahui. Hanya model yang telah ditetapkan dan memiliki tarif input yang diketahui lebih rendah yang dapat menggantikan perencana atau penguji. Periksa penerima sebelum mengirim.</string>
+    <string name="eta_route_vision">Utamakan untuk tangkapan layar OWL</string>
+    <string name="eta_route_vision_pick">Diutamakan untuk tangkapan layar</string>
+</resources>

@@ -70,7 +70,7 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
     fun save(name: String, source: String, expectedSha: String?, beforePublish: () -> Unit = {}): Saved =
         prepare(name, source, expectedSha).use { it.publish(beforePublish) }
 
-    class Pending(private val staged: java.nio.file.Path, val publish: (() -> Unit) -> Saved) : java.io.Closeable {
+    class Pending(private val staged: java.nio.file.Path, val program: Program, val publish: (() -> Unit) -> Saved) : java.io.Closeable {
         override fun close() { Files.deleteIfExists(staged) }
     }
 
@@ -119,7 +119,7 @@ internal class EtaOwlFiles(private val directory: File, private val target: Stri
             Files.deleteIfExists(staged)
             throw e
         }
-        return Pending(staged) { beforePublish ->
+        return Pending(staged, program) { beforePublish ->
             synchronized(publishLock) {
                 if (creating) {
                     require(name == creationFile) { "The page creation request was already used. Check owl_list." }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Không thể đọc hoặc lưu bản nháp tin nhắn.</string>
+    <string name="eta_studio_replace_with">Thay bằng</string>
+    <string name="eta_studio_replace_all">Thay tất cả</string>
+    <string name="eta_studio_previews">Bản xem trước đã kết xuất %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Một số bước kiểm tra chưa được thực hiện.</string>
+</resources>

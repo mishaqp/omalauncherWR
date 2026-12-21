@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Could not read or save the unsent draft.</string>
+    <string name="eta_studio_replace_with">Replace with</string>
+    <string name="eta_studio_replace_all">Replace all</string>
+    <string name="eta_studio_previews">Previews rendered %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Some checks were not run.</string>
+</resources>

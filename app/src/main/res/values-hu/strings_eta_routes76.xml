@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Szerepkörök modelljeinek megjegyzése</string>
+    <string name="eta_route_forget">Hozzárendelések elfelejtése</string>
+    <string name="eta_route_rates">Bemeneti díjak</string>
+    <string name="eta_route_price">Egymillió bemeneti token ára</string>
+    <string name="eta_route_budget">Alacsonyabb bemeneti díj használata tervezéshez és teszteléshez</string>
+    <string name="eta_route_hint">A díjakat azonos pénznemben add meg. Az ismeretlen árakat hagyd üresen. Csak olyan hozzárendelt modell helyettesítheti a tervezőt vagy a tesztelőt, amelynek ismert és alacsonyabb a bemeneti díja. Küldés előtt ellenőrizd a címzetteket.</string>
+    <string name="eta_route_vision">Előnyben részesítés OWL-képernyőképekhez</string>
+    <string name="eta_route_vision_pick">Elsődleges modell képernyőképekhez</string>
+</resources>

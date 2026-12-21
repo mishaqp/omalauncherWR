@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Mémoriser les modèles par rôle</string>
+    <string name="eta_route_forget">Oublier les affectations</string>
+    <string name="eta_route_rates">Tarifs d’entrée</string>
+    <string name="eta_route_price">Prix par million de jetons d’entrée</string>
+    <string name="eta_route_budget">Réduire le coût des entrées pour la planification et les tests</string>
+    <string name="eta_route_hint">Saisissez les tarifs dans la même devise. Laissez les prix inconnus vides. Seuls les modèles affectés dont le tarif d’entrée est connu et inférieur peuvent remplacer le modèle de planification ou de test. Vérifiez les destinataires avant l’envoi.</string>
+    <string name="eta_route_vision">Privilégier pour les captures d’écran OWL</string>
+    <string name="eta_route_vision_pick">Modèle privilégié pour les captures d’écran</string>
+</resources>

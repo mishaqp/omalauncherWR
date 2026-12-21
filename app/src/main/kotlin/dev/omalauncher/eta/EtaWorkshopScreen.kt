@@ -337,6 +337,8 @@ internal fun EtaWorkshopScreen(
                         Column(Modifier.fillMaxSize()) {
                             Column(Modifier.fillMaxWidth().heightIn(max = pane.chatPanel).verticalScroll(rememberScrollState())) {
                                 SaveError()
+                                if (state.draftError) EtaText(stringResource(R.string.eta_studio_draft_error),
+                                    Modifier.padding(horizontal = 14.dp), size = 13, color = colors.danger)
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
                                     .clickable(enabled = !busy) { closeKeyboard(); choosing = true }
                                     .heightIn(min = 45.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -488,7 +490,7 @@ internal fun EtaWorkshopScreen(
             }
         }
         if (choosing && project != null) EtaWorkshopModelPicker(chat, runner, project.model, onCodexLogin,
-            onClose = { choosing = false; pendingSend = false }) { selected ->
+            images = state.screenshots.isNotEmpty(), onClose = { choosing = false; pendingSend = false }) { selected ->
             choosing = false
             val shouldSend = pendingSend
             pendingSend = false
@@ -591,7 +593,7 @@ private fun EtaWorkshopTimeline(
                         EtaText(stringResource(R.string.eta_chat_status_wait), size = 13, color = colors.secondary)
                     }
                     if (row.text.isNotBlank()) EtaMarkdown(row.text)
-                    else if (row.kind == EtaWorkshopMessageKind.Build) EtaText(stringResource(R.string.eta_chat_status_ready), size = 14)
+                    else if (row.kind == EtaWorkshopMessageKind.Build) EtaText(stringResource(R.string.eta_workshop_title), size = 14)
                 }
             }
         }
@@ -603,6 +605,9 @@ private fun EtaWorkshopTimeline(
                 if (rows.lastOrNull()?.kind in setOf(EtaWorkshopMessageKind.Failed, EtaWorkshopMessageKind.Interrupted, EtaWorkshopMessageKind.Stopped)) {
                     EtaText(stringResource(R.string.eta_studio_old), size = 13, strong = true)
                 } else EtaText(stringResource(R.string.eta_workshop_checked, checked.program.level), size = 12, color = colors.secondary)
+                checked.checks?.let { checks ->
+                    EtaWorkshopChecks(checks, null, null, enabled = false, onRepair = null, generated = true)
+                }
                 for (warning in checked.program.warnings.take(3)) EtaText(warning, size = 12, color = colors.secondary, maxLines = 2)
                 EtaWorkshopInstalledBanner(state.project)
                 if (state.project.publishedSha == checked.sha) {
@@ -645,8 +650,8 @@ private fun EtaWorkshopPreview(
     var captureError by remember(candidate.sha) { mutableStateOf<Int?>(null) }
     var visual by remember(candidate.sha) { mutableStateOf<EtaWorkshopVisualReport?>(null) }
     var selectedLayout by remember(candidate.sha) { mutableStateOf<EtaWorkshopVisualReport?>(null) }
-    val probe by produceState<EtaWorkshopProbeReport?>(null, candidate.sha) {
-        value = withContext(Dispatchers.Default) { etaWorkshopProbe(candidate) }
+    val probe by produceState(candidate.checks, candidate.sha) {
+        if (candidate.checks == null) value = withContext(Dispatchers.Default) { etaWorkshopProbe(candidate) }
     }
     var editFrame by remember(candidate.sha) { mutableStateOf<ImageBitmap?>(null) }
     val dismiss by rememberUpdatedState { if (!saving) onClose() }
@@ -685,7 +690,7 @@ private fun EtaWorkshopPreview(
             Column(Modifier.fillMaxWidth().heightIn(max = pane.previewFooter).background(colors.surface)
                 .verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 EtaWorkshopInstalledBanner(project)
-                EtaWorkshopChecks(probe, error, visual, !saving && !capturing, onSuggest)
+                EtaWorkshopChecks(probe, error, visual, !saving && !capturing, onSuggest, generated = candidate.checks != null)
                 val widget = project.kind == EtaWorkshopKind.Widget
                 val placement = if (widget && blocked == null) EtaWorkshopPlacementPicker(runtime, project, candidate, enabled = !saving && !capturing) else null
                 EtaText(stringResource(R.string.eta_studio_warning), size = 12, color = colors.secondary)

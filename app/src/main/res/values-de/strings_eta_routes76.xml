@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Rollenzuweisungen merken</string>
+    <string name="eta_route_forget">Zuweisungen vergessen</string>
+    <string name="eta_route_rates">Eingabepreise</string>
+    <string name="eta_route_price">Preis pro Million Eingabetoken</string>
+    <string name="eta_route_budget">Für Planung und Tests günstigere Eingabepreise nutzen</string>
+    <string name="eta_route_hint">Gib die Preise in derselben Währung ein. Lass unbekannte Preise leer. Nur zugewiesene Modelle mit einem bekannten niedrigeren Eingabepreis können das Modell für Planung oder Tests ersetzen. Prüfe vor dem Senden die Empfänger.</string>
+    <string name="eta_route_vision">Für OWL-Screenshots bevorzugen</string>
+    <string name="eta_route_vision_pick">Für Screenshots bevorzugt</string>
+</resources>

@@ -22,13 +22,33 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal suspend fun etaTestWorkshopReply(
     check: (String) -> EtaWorkshopChecked,
+    render: suspend (EtaWorkshopChecked, EtaWorkshopProbeScenario) -> Boolean = { _, _ -> false },
     reply: suspend (previous: String?, diagnostic: String?) -> String,
-) = etaWorkshopReply(check = { code ->
-    check(code).also { etaWorkshopProbe(it).requirePassed() }
-}, reply = reply)
+): EtaWorkshopReply {
+    val result = etaWorkshopReply(check = { code ->
+        val checked = check(code)
+        checked.copy(checks = etaWorkshopProbe(checked).also { it.requirePassed() })
+    }, reply = reply)
+    if (result !is EtaWorkshopReply.Build) return result
+    val checks = requireNotNull(result.checked.checks)
+    val scenarios = checks.scenarios.map { scenario ->
+        if (scenario.inconclusive) return@map scenario
+        val rendered = try {
+            withTimeoutOrNull(3_500) { render(result.checked, scenario) } == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        scenario.copy(rendered = rendered)
+    }
+    return result.copy(checked = result.checked.copy(checks = EtaWorkshopProbeReport(scenarios)))
+}
 
 internal fun etaWorkshopSelection(strokes: List<EtaImageStroke>, report: EtaWorkshopVisualReport?): Int? {
     if (report == null) return null
@@ -47,7 +67,7 @@ internal fun etaWorkshopSuggestedDraft(draft: String, suggestion: String): Strin
 @Composable
 internal fun EtaWorkshopChecks(
     report: EtaWorkshopProbeReport?, interactiveError: String?, visual: EtaWorkshopVisualReport?, enabled: Boolean,
-    onRepair: (String) -> Unit,
+    onRepair: ((String) -> Unit)?, generated: Boolean = false,
 ) {
     val colors = etaUi
     var details by remember { mutableStateOf(false) }
@@ -55,9 +75,10 @@ internal fun EtaWorkshopChecks(
     val diagnostic = listOfNotNull(interactiveError, report?.diagnostic, visualDiagnostic).distinct().joinToString("\n").etaTextPrefix(2000)
     val passed = report?.scenarios?.count { !it.inconclusive && it.diagnostic == null } ?: 0
     val title = stringResource(R.string.eta_studio_checks)
+    val complete = report?.passed == true && (!generated || report.verified)
     val tint = when {
         interactiveError != null || report?.diagnostic != null -> colors.danger
-        report?.passed == true && visualDiagnostic == null -> colors.success
+        complete && visualDiagnostic == null -> colors.success
         else -> colors.secondary
     }
     Row(Modifier.fillMaxWidth().clip(EtaShapes.row).clickable(enabled = report != null) { details = true }
@@ -65,7 +86,7 @@ internal fun EtaWorkshopChecks(
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         EtaMark(when {
             diagnostic.isNotBlank() -> EtaIcon.Alert
-            report?.passed == true -> EtaIcon.Check
+            complete -> EtaIcon.Check
             else -> EtaIcon.Info
         }, tint, Modifier.size(16.dp))
         EtaText(title, Modifier.weight(1f), size = 13, maxLines = 1)
@@ -73,20 +94,24 @@ internal fun EtaWorkshopChecks(
             color = tint, size = 13, maxLines = 1)
         EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(12.dp))
     }
+    if (generated && report != null) {
+        EtaText(stringResource(R.string.eta_studio_previews, report.rendered, report.scenarios.size), size = 13, color = tint)
+        if (!report.verified) EtaText(stringResource(R.string.eta_studio_not_checked), size = 13, color = colors.secondary)
+    }
     if (details && report != null) EtaMobileSheet(title, onClose = { details = false }) {
         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             EtaText(stringResource(R.string.eta_studio_checks_note), color = colors.secondary, size = 13)
             for (scenario in report.scenarios) {
                 val ink = when {
-                    scenario.inconclusive -> colors.secondary
+                    scenario.inconclusive || generated && !scenario.rendered -> colors.secondary
                     scenario.diagnostic == null -> colors.success
                     else -> colors.danger
                 }
                 Column(Modifier.fillMaxWidth().clip(EtaShapes.control).background(colors.raised).padding(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         EtaMark(when {
-                            scenario.inconclusive -> EtaIcon.Info
+                            scenario.inconclusive || generated && !scenario.rendered -> EtaIcon.Info
                             scenario.diagnostic == null -> EtaIcon.Check
                             else -> EtaIcon.Alert
                         }, ink, Modifier.size(16.dp))
@@ -94,12 +119,15 @@ internal fun EtaWorkshopChecks(
                         EtaText("${scenario.width}×${scenario.height} dp$grid", Modifier.weight(1f), size = 14)
                         EtaText(stringResource(R.string.eta_studio_steps, scenario.steps), color = colors.secondary, size = 12)
                     }
+                    if (generated && !scenario.rendered) {
+                        EtaText(stringResource(R.string.eta_review_preview_blocked), color = colors.secondary, size = 13)
+                    }
                     scenario.diagnostic?.let { EtaText(it, color = ink, size = 13) }
                 }
             }
             interactiveError?.let { EtaText(it, color = colors.danger, size = 13) }
             visual?.takeIf { it.warnings.isNotEmpty() }?.let { EtaWorkshopVisualDetails(it) }
-            if (diagnostic.isNotBlank()) {
+            if (diagnostic.isNotBlank() && onRepair != null) {
                 val fix = stringResource(R.string.eta_studio_fix)
                 EtaPill(fix, enabled = enabled, primary = true, icon = EtaIcon.Chat, modifier = Modifier.fillMaxWidth()) {
                     details = false

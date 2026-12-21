@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Zapamatovat přiřazení rolí</string>
+    <string name="eta_route_forget">Zapomenout přiřazení</string>
+    <string name="eta_route_rates">Ceny vstupu</string>
+    <string name="eta_route_price">Cena za milion vstupních tokenů</string>
+    <string name="eta_route_budget">Pro plánování a testování využít nižší ceny vstupu</string>
+    <string name="eta_route_hint">Zadejte sazby ve stejné měně. Neznámé ceny nechte prázdné. Model pro plánování nebo testování mohou nahradit pouze přiřazené modely se známou nižší cenou vstupu. Před odesláním zkontrolujte příjemce.</string>
+    <string name="eta_route_vision">Upřednostnit pro snímky obrazovky OWL</string>
+    <string name="eta_route_vision_pick">Preferovaný pro snímky obrazovky</string>
+</resources>

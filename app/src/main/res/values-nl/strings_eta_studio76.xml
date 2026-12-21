@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Het conceptbericht kon niet worden gelezen of opgeslagen.</string>
+    <string name="eta_studio_replace_with">Vervangen door</string>
+    <string name="eta_studio_replace_all">Alles vervangen</string>
+    <string name="eta_studio_previews">Gerenderde voorbeelden %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Sommige controles zijn niet uitgevoerd.</string>
+</resources>

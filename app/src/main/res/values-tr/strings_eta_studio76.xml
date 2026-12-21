@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Gönderilmemiş taslak okunamadı veya kaydedilemedi.</string>
+    <string name="eta_studio_replace_with">Şununla değiştir</string>
+    <string name="eta_studio_replace_all">Tümünü değiştir</string>
+    <string name="eta_studio_previews">Oluşturulan önizlemeler %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Bazı kontroller yapılmadı.</string>
+</resources>

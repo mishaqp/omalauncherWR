@@ -18,6 +18,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -34,6 +36,7 @@ internal data class EtaWorkshopState(
     val checked: EtaWorkshopChecked? = null,
     val stage: EtaWorkshopStage? = null,
     val draft: String = "",
+    val draftError: Boolean = false,
     val previewError: String? = null,
     val publishing: Boolean = false,
     val saveError: String? = null,
@@ -46,16 +49,25 @@ internal class EtaWorkshopSession(
     private val scope: CoroutineScope,
 ) {
     private val jobs = mutableMapOf<String, Job>()
+    private val draftWrites = mutableMapOf<String, Job>()
+    private val editedDuringSend = mutableSetOf<String>()
+    private val draftLock = Mutex()
     var projects by mutableStateOf<Map<String, EtaWorkshopState>>(emptyMap())
         private set
 
     fun state(id: String?) = projects[id]
 
     suspend fun load() {
-        val disk = withContext(Dispatchers.IO) { files.projects() }
-        val loaded = disk.associate { project ->
-            val display = if (project.pending) project.withMessage(EtaWorkshopMessageKind.Interrupted).copy(pending = false) else project
-            display.id to EtaWorkshopState(display)
+        val loaded = withContext(Dispatchers.IO) {
+            files.projects().associate { project ->
+                val display = if (project.pending) project.withMessage(EtaWorkshopMessageKind.Interrupted).copy(pending = false) else project
+                val draft = runCatching { files.readDraft(project.id) }
+                val text = draft.getOrDefault("")
+                val submitted = project.pending && project.messages.lastOrNull()?.let {
+                    it.kind == EtaWorkshopMessageKind.User && it.text == text.trim()
+                } == true
+                display.id to EtaWorkshopState(display, draft = if (submitted) "" else text, draftError = draft.isFailure)
+            }
         }
         projects = projects + loaded.filterKeys { it !in projects }
     }
@@ -91,12 +103,15 @@ internal class EtaWorkshopSession(
             }
         }
         if (assets.size != request.projectImages.size || state(id) !== before) return false
-        update(before.copy(draft = request.text, screenshots = images, resources = assets))
+        update(before.copy(draft = request.text, screenshots = images, resources = assets), saveText = false)
         return true
     }
 
     fun draft(id: String, text: String) {
-        state(id)?.let { update(it.copy(draft = text.etaTextPrefix(4096))) }
+        state(id)?.let {
+            if (it.stage != null) editedDuringSend += id
+            update(it.copy(draft = text.etaTextPrefix(4096)))
+        }
     }
 
     fun model(id: String, model: EtaWorkshopModel) = edit(id, sourceChanged = false) { project ->
@@ -217,6 +232,7 @@ internal class EtaWorkshopSession(
     ): Job? {
         val before = state(id)?.takeUnless { it.stage != null || it.publishing } ?: return null
         val text = request.trim().etaTextPrefix(4096).takeIf { it.isNotBlank() } ?: return null
+        if (before.draft.isNotBlank() && before.draft.trim() != text) return null
         val screenshots = before.screenshots.map { EtaWorkshopImage.imported(it.name, it.jpeg) }
         val outgoing = before.project.forModel(model).withMessage(EtaWorkshopMessageKind.User, text, screenshots.map { it.ref }, before.resources.map { it.ref })
             .copy(pending = true, assets = (before.project.assets + before.resources.map { it.ref }).distinctBy { it.id })
@@ -226,7 +242,8 @@ internal class EtaWorkshopSession(
             update(before.copy(project = before.project.withMessage(EtaWorkshopMessageKind.Failed), draft = text))
             return null
         }
-        update(before.copy(project = outgoing, saveError = null, stage = EtaWorkshopStage.Starting, draft = "", screenshots = emptyList(), resources = emptyList()))
+        update(before.copy(project = outgoing, saveError = null, stage = EtaWorkshopStage.Starting, draft = "",
+            screenshots = emptyList(), resources = emptyList()), saveText = false)
         val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var settled = outgoing
             var checked = before.checked
@@ -238,6 +255,10 @@ internal class EtaWorkshopSession(
                     files.save(outgoing)
                 }
                 checkpoint = true
+                if (state(id)?.draft.isNullOrEmpty()) {
+                    persistDraft(id, "")
+                    draftWrites[id]?.join()
+                }
                 if (withTimeoutOrNull(7_500L) { lease.awaitStarted() } != true) {
                     stopCause = EtaRunStopCause.PromotionFailed
                     throw CancellationException()
@@ -277,27 +298,27 @@ internal class EtaWorkshopSession(
                 settled = outgoing.withMessage(EtaWorkshopMessageKind.Failed, detail)
             } finally {
                 withContext(NonCancellable) {
-                    val current = state(id) ?: before
-                    val final = if (checkpoint) settled.copy(pending = false, usage = current.project.usage)
+                    val final = if (checkpoint) settled.copy(pending = false, usage = (state(id) ?: before).project.usage)
                         else before.project.withMessage(settled.messages.lastOrNull()?.kind?.takeIf {
                             it in setOf(EtaWorkshopMessageKind.Failed, EtaWorkshopMessageKind.Stopped, EtaWorkshopMessageKind.Interrupted)
                         } ?: EtaWorkshopMessageKind.Failed)
                     val persisted = withContext(Dispatchers.IO) { runCatching { files.save(final) }.isSuccess }
+                    val current = state(id) ?: before
                     if (!persisted) {
                         outcome = EtaRunOutcome.Failed
                         checked = before.checked
                     }
+                    val restore = !editedDuringSend.remove(id) && (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed)
                     update(current.copy(project = if (persisted) final else before.project.copy(usage = current.project.usage)
                         .withMessage(EtaWorkshopMessageKind.Failed),
-                        checked = checked, stage = null, draft = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) {
-                            current.draft.ifBlank { text }
-                        } else current.draft,
-                        resources = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) before.resources else current.resources,
-                        screenshots = if (!checkpoint || !persisted || outcome == EtaRunOutcome.Failed) before.screenshots else current.screenshots,
+                        checked = checked, stage = null, draft = if (restore) text else current.draft,
+                        resources = if (restore) before.resources else current.resources,
+                        screenshots = if (restore) before.screenshots else current.screenshots,
                         previewError = if (checked != null && checked.sha != before.checked?.sha && final.source != before.project.source &&
-                            persisted) null else current.previewError))
+                            persisted) null else current.previewError), saveText = !checkpoint || !persisted)
                     jobs.remove(id)
                     lease.finish(outcome)
+                    draftWrites[id]?.join()
                 }
             }
         }
@@ -330,8 +351,33 @@ internal class EtaWorkshopSession(
         }
     }
 
-    private fun update(state: EtaWorkshopState) {
-        projects = mapOf(state.project.id to state) + (projects - state.project.id)
+    private fun update(state: EtaWorkshopState, saveText: Boolean = true) {
+        val id = state.project.id
+        val previous = projects[id]
+        projects = mapOf(id to state) + (projects - id)
+        if (saveText && previous != null && previous.draft != state.draft) persistDraft(id, state.draft)
+    }
+
+    private fun persistDraft(id: String, text: String) {
+        draftWrites.remove(id)?.cancel()
+        draftWrites[id] = scope.launch {
+            val failed = try {
+                withContext(Dispatchers.IO) {
+                    draftLock.withLock {
+                        ensureActive()
+                        files.writeDraft(id, text)
+                    }
+                }
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                true
+            }
+            draftWrites.remove(id)
+            val latest = state(id) ?: return@launch
+            if (latest.draftError != failed && latest.draft == text) update(latest.copy(draftError = failed))
+        }
     }
 }
 

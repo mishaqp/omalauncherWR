@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Reține modelele atribuite rolurilor</string>
+    <string name="eta_route_forget">Șterge atribuirile</string>
+    <string name="eta_route_rates">Tarife de intrare</string>
+    <string name="eta_route_price">Preț pentru un milion de tokenuri de intrare</string>
+    <string name="eta_route_budget">Folosește tarife de intrare mai mici pentru planificare și testare</string>
+    <string name="eta_route_hint">Introdu tarifele în aceeași monedă. Lasă necompletate prețurile necunoscute. Doar modelele atribuite cu un tarif de intrare cunoscut și mai mic pot înlocui modelul de planificare sau testare. Verifică destinatarii înainte de trimitere.</string>
+    <string name="eta_route_vision">Preferă pentru capturile de ecran OWL</string>
+    <string name="eta_route_vision_pick">Preferat pentru capturi de ecran</string>
+</resources>

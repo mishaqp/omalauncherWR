@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">Az üzenetpiszkozat nem olvasható vagy menthető.</string>
+    <string name="eta_studio_replace_with">Csere erre</string>
+    <string name="eta_studio_replace_all">Összes cseréje</string>
+    <string name="eta_studio_previews">Megjelenített előnézetek %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">Néhány ellenőrzés kimaradt.</string>
+</resources>

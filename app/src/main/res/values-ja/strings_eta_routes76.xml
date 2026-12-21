@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">役割ごとのモデルを記憶</string>
+    <string name="eta_route_forget">割り当てをリセット</string>
+    <string name="eta_route_rates">入力料金</string>
+    <string name="eta_route_price">入力トークン 100 万あたりの料金</string>
+    <string name="eta_route_budget">計画とテストに入力料金の安いモデルを使用</string>
+    <string name="eta_route_hint">料金は同じ通貨で入力し、不明な場合は空欄にしてください。計画やテストの担当を交代できるのは、割り当て済みで、入力料金が判明しており、より安いモデルだけです。送信前に送信先を確認してください。</string>
+    <string name="eta_route_vision">OWL のスクリーンショットで優先</string>
+    <string name="eta_route_vision_pick">スクリーンショットの優先モデル</string>
+</resources>

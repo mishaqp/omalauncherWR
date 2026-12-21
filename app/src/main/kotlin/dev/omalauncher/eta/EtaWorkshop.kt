@@ -30,7 +30,9 @@ private const val PROJECT_LIMIT = 8 * 1024 * 1024
 private val workshopSha = Regex("[0-9a-f]{64}")
 private val workshopBlock = Regex("(?ms)^```(?:owl)?[ \\t]*\\r?\\n(.*?)^```[ \\t]*$")
 
-internal data class EtaWorkshopChecked(val source: String, val program: Program, val installSource: String = source) {
+internal data class EtaWorkshopChecked(
+    val source: String, val program: Program, val installSource: String = source, val checks: EtaWorkshopProbeReport? = null,
+) {
     val sha: String = sha256Hex(installSource.toByteArray(Charsets.UTF_8))
 }
 
@@ -242,6 +244,29 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
         save(draft.revised(checked).copy(installed = origin, publishedSha = widget.sha))
     }
 
+    fun readDraft(id: String): String = synchronized(lock) {
+        require(validWorkshopId(id))
+        val name = "$id.draft"
+        val bytes = if (mediaStore != null) mediaStore.read(name, DRAFT_LIMIT) else {
+            val file = File(privateDir, name)
+            if (Files.isRegularFile(file.toPath(), NOFOLLOW_LINKS) && file.length() <= DRAFT_LIMIT) file.readBytes() else null
+        }
+        if (bytes == null) return@synchronized ""
+        requireNotNull(Versioned.read(bytes.decodeToString(), 1) as? String).etaTextPrefix(4096)
+    }
+
+    fun writeDraft(id: String, text: String) = synchronized(lock) {
+        require(validWorkshopId(id) && text.length <= 4096)
+        val name = "$id.draft"
+        if (text.isEmpty()) {
+            if (mediaStore != null) mediaStore.delete(name) else Files.deleteIfExists(File(privateDir, name).toPath())
+        } else {
+            val bytes = Versioned.write(1, text).toByteArray()
+            if (mediaStore != null) mediaStore.write(name, bytes) else writeAtomically(File(privateDir, name), bytes)
+        }
+        Unit
+    }
+
     fun writeImage(id: String, image: EtaWorkshopImage) = synchronized(lock) {
         val key = mediaKey(id, image.ref)
         if (mediaStore != null) {
@@ -354,6 +379,7 @@ internal class EtaWorkshopFiles(private val privateDir: File, private val menu: 
     }.getOrNull()
 
     private companion object {
+        const val DRAFT_LIMIT = 32 * 1024
         val lock = Any()
         val idPattern = Regex("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
         fun validWorkshopId(id: String) = idPattern.matches(id)

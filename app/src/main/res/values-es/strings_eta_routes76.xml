@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Recordar los modelos de cada rol</string>
+    <string name="eta_route_forget">Olvidar asignaciones</string>
+    <string name="eta_route_rates">Precios de entrada</string>
+    <string name="eta_route_price">Precio por millón de tokens de entrada</string>
+    <string name="eta_route_budget">Usar precios de entrada más bajos para planificar y probar</string>
+    <string name="eta_route_hint">Introduce las tarifas en la misma moneda. Deja en blanco los precios desconocidos. Solo los modelos asignados con una tarifa de entrada conocida y más baja pueden sustituir al de planificación o al de pruebas. Comprueba los destinatarios antes de enviar.</string>
+    <string name="eta_route_vision">Preferir para capturas de OWL</string>
+    <string name="eta_route_vision_pick">Preferido para capturas de pantalla</string>
+</resources>

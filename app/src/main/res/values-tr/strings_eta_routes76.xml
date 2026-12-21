@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Rol atamalarını hatırla</string>
+    <string name="eta_route_forget">Atamaları unut</string>
+    <string name="eta_route_rates">Girdi fiyatları</string>
+    <string name="eta_route_price">Bir milyon girdi tokeni başına fiyat</string>
+    <string name="eta_route_budget">Planlama ve test için daha düşük girdi fiyatları kullan</string>
+    <string name="eta_route_hint">Ücretleri aynı para biriminde girin. Bilmediğiniz fiyatları boş bırakın. Planlama veya test modelinin yerini yalnızca atanmış ve girdi ücretinin daha düşük olduğu bilinen modeller alabilir. Göndermeden önce alıcıları kontrol edin.</string>
+    <string name="eta_route_vision">OWL ekran görüntüleri için tercih et</string>
+    <string name="eta_route_vision_pick">Ekran görüntüleri için tercih edilen model</string>
+</resources>

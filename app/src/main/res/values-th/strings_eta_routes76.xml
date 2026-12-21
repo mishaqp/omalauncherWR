@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">จำโมเดลที่กำหนดให้แต่ละบทบาท</string>
+    <string name="eta_route_forget">ล้างการกำหนดบทบาท</string>
+    <string name="eta_route_rates">ราคาอินพุต</string>
+    <string name="eta_route_price">ราคาต่อหนึ่งล้านโทเค็นอินพุต</string>
+    <string name="eta_route_budget">ใช้ราคาอินพุตที่ต่ำลงสำหรับการวางแผนและการทดสอบ</string>
+    <string name="eta_route_hint">ป้อนราคาในสกุลเงินเดียวกัน เว้นช่องว่างไว้หากไม่ทราบราคา เฉพาะโมเดลที่กำหนดไว้แล้วและทราบว่ามีราคาอินพุตต่ำกว่าเท่านั้นที่จะแทนโมเดลวางแผนหรือทดสอบได้ ตรวจสอบผู้รับก่อนส่ง</string>
+    <string name="eta_route_vision">เลือกใช้ก่อนสำหรับภาพหน้าจอ OWL</string>
+    <string name="eta_route_vision_pick">โมเดลที่ต้องการสำหรับภาพหน้าจอ</string>
+</resources>

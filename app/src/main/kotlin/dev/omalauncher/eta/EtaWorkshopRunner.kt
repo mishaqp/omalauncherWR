@@ -73,6 +73,8 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
         else -> emptyList()
     }
 
+    suspend fun routerImages() = routerCatalogue().images
+
     private suspend fun routerCatalogue(): RouterCatalogue = openRouterModels
         ?: withContext(Dispatchers.IO) { loadOpenRouterCatalogue() }.also { openRouterModels = it }
 
@@ -147,7 +149,7 @@ internal class EtaWorkshopRunner(context: Context, runtime: Runtime, private val
                         "Include the requested project pictures using the provided identifiers: ${required.joinToString { it.symbol }}."
                     }
                 }
-            }) { previous, diagnostic ->
+            }, render = { checked, scenario -> EtaWorkshopVerifier.render(app, checked, scenario) }) { previous, diagnostic ->
                 progress(if (diagnostic == null) EtaWorkshopStage.Generating else EtaWorkshopStage.Repairing)
                 val guide = docs.context(project.kind, request, diagnostic ?: previewError.orEmpty())
                 val sample = etaWorkshopSample(project.kind, asset::open)

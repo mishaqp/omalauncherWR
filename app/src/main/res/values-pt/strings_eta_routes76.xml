@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Lembrar os modelos de cada função</string>
+    <string name="eta_route_forget">Esquecer atribuições</string>
+    <string name="eta_route_rates">Preços de entrada</string>
+    <string name="eta_route_price">Preço por milhão de tokens de entrada</string>
+    <string name="eta_route_budget">Usar preços de entrada mais baixos para planejamento e testes</string>
+    <string name="eta_route_hint">Informe as tarifas na mesma moeda. Deixe em branco os preços desconhecidos. Somente os modelos atribuídos com tarifa de entrada conhecida e mais baixa podem substituir o modelo de planejamento ou de testes. Confira os destinatários antes de enviar.</string>
+    <string name="eta_route_vision">Preferir para capturas de tela do OWL</string>
+    <string name="eta_route_vision_pick">Preferido para capturas de tela</string>
+</resources>

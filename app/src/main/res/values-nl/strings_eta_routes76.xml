@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Modellen per rol onthouden</string>
+    <string name="eta_route_forget">Toewijzingen vergeten</string>
+    <string name="eta_route_rates">Invoertarieven</string>
+    <string name="eta_route_price">Prijs per miljoen invoertokens</string>
+    <string name="eta_route_budget">Lagere invoertarieven gebruiken voor planning en tests</string>
+    <string name="eta_route_hint">Voer de tarieven in dezelfde valuta in. Laat onbekende prijzen leeg. Alleen toegewezen modellen met een bekend lager invoertarief kunnen de planner of tester vervangen. Controleer de ontvangers voordat je het verzoek verstuurt.</string>
+    <string name="eta_route_vision">Voorkeur geven voor OWL-schermafbeeldingen</string>
+    <string name="eta_route_vision_pick">Voorkeursmodel voor schermafbeeldingen</string>
+</resources>

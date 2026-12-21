@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_studio_draft_error">無法讀取或儲存未傳送的訊息草稿。</string>
+    <string name="eta_studio_replace_with">取代為</string>
+    <string name="eta_studio_replace_all">全部取代</string>
+    <string name="eta_studio_previews">已算繪預覽 %1$d/%2$d</string>
+    <string name="eta_studio_not_checked">部分檢查未執行。</string>
+</resources>

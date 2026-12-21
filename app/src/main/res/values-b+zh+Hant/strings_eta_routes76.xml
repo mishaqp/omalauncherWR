@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">記住角色的模型指派</string>
+    <string name="eta_route_forget">清除角色指派</string>
+    <string name="eta_route_rates">輸入價格</string>
+    <string name="eta_route_price">每百萬個輸入權杖的價格</string>
+    <string name="eta_route_budget">為規劃和測試選用輸入價格較低的模型</string>
+    <string name="eta_route_hint">請使用相同幣別輸入費率。價格不明時請留空。只有已指派、輸入費率已知且較低的模型，才能取代規劃或測試模型。傳送前請確認接收者。</string>
+    <string name="eta_route_vision">優先用於 OWL 螢幕截圖</string>
+    <string name="eta_route_vision_pick">螢幕截圖首選</string>
+</resources>

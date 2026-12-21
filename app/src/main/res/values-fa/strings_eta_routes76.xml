@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">به خاطر سپردن مدل هر نقش</string>
+    <string name="eta_route_forget">فراموش کردن تخصیص‌ها</string>
+    <string name="eta_route_rates">قیمت‌های ورودی</string>
+    <string name="eta_route_price">قیمت هر یک میلیون توکن ورودی</string>
+    <string name="eta_route_budget">استفاده از نرخ ورودی کمتر برای برنامه‌ریزی و آزمایش</string>
+    <string name="eta_route_hint">نرخ‌ها را با یک واحد پول وارد کنید. قیمت‌های نامشخص را خالی بگذارید. فقط مدل‌های تخصیص‌یافته با نرخ ورودی مشخص و کمتر می‌توانند جایگزین مدل برنامه‌ریزی یا آزمایش شوند. پیش از ارسال گیرندگان را بررسی کنید.</string>
+    <string name="eta_route_vision">اولویت برای تصاویر صفحهٔ OWL</string>
+    <string name="eta_route_vision_pick">مدل برگزیده برای تصاویر صفحه</string>
+</resources>

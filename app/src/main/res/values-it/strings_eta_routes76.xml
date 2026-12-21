@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Ricorda i modelli assegnati ai ruoli</string>
+    <string name="eta_route_forget">Dimentica le assegnazioni</string>
+    <string name="eta_route_rates">Prezzi di input</string>
+    <string name="eta_route_price">Prezzo per milione di token di input</string>
+    <string name="eta_route_budget">Usa prezzi di input più bassi per la pianificazione e i test</string>
+    <string name="eta_route_hint">Inserisci le tariffe nella stessa valuta. Lascia vuoti i prezzi sconosciuti. Solo i modelli assegnati con una tariffa di input nota e inferiore possono sostituire il modello di pianificazione o di test. Controlla i destinatari prima dell’invio.</string>
+    <string name="eta_route_vision">Preferisci per le schermate OWL</string>
+    <string name="eta_route_vision_pick">Preferito per le schermate</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Запомнить модели для ролей</string>
+    <string name="eta_route_forget">Сбросить назначения</string>
+    <string name="eta_route_rates">Тарифы на ввод</string>
+    <string name="eta_route_price">Цена за миллион входных токенов</string>
+    <string name="eta_route_budget">Экономить на планировании и тестировании</string>
+    <string name="eta_route_hint">Укажите тарифы в одной валюте. Если цена неизвестна, оставьте поле пустым. Для планирования и тестирования можно выбрать замену только из уже назначенных моделей с известным более низким тарифом на ввод. Перед отправкой проверьте получателей.</string>
+    <string name="eta_route_vision">Предпочитать для снимков OWL</string>
+    <string name="eta_route_vision_pick">Для анализа снимков</string>
+</resources>

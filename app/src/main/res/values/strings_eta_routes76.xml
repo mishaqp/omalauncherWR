@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Remember role assignments</string>
+    <string name="eta_route_forget">Forget assignments</string>
+    <string name="eta_route_rates">Input prices</string>
+    <string name="eta_route_price">Price per million input tokens</string>
+    <string name="eta_route_budget">Use lower input prices for planning and testing</string>
+    <string name="eta_route_hint">Enter rates in the same currency. Leave unknown prices blank. Only assigned models with a lower known input rate can replace a planner or tester. Check the recipients before sending.</string>
+    <string name="eta_route_vision">Prefer for OWL screenshots</string>
+    <string name="eta_route_vision_pick">Preferred for screenshots</string>
+</resources>

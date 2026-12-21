@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">تذكّر النماذج المعيّنة للأدوار</string>
+    <string name="eta_route_forget">نسيان التعيينات</string>
+    <string name="eta_route_rates">أسعار الإدخال</string>
+    <string name="eta_route_price">السعر لكل مليون رمز إدخال</string>
+    <string name="eta_route_budget">استخدام أسعار إدخال أقل للتخطيط والاختبار</string>
+    <string name="eta_route_hint">أدخل الأسعار بالعملة نفسها. اترك الأسعار المجهولة فارغة. وحدها النماذج المعيّنة ذات سعر الإدخال المعروف والأقل يمكنها أن تحل محل نموذج التخطيط أو الاختبار. تحقّق من المستلمين قبل الإرسال.</string>
+    <string name="eta_route_vision">تفضيل هذا النموذج للقطات شاشة OWL</string>
+    <string name="eta_route_vision_pick">مفضّل للقطات الشاشة</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_route_save">Ghi nhớ mô hình cho từng vai trò</string>
+    <string name="eta_route_forget">Quên các phân công</string>
+    <string name="eta_route_rates">Giá đầu vào</string>
+    <string name="eta_route_price">Giá mỗi triệu token đầu vào</string>
+    <string name="eta_route_budget">Dùng mức giá đầu vào thấp hơn cho việc lập kế hoạch và kiểm thử</string>
+    <string name="eta_route_hint">Nhập giá theo cùng một loại tiền tệ. Để trống các mức giá chưa biết. Chỉ mô hình đã được phân công và có giá đầu vào xác định thấp hơn mới có thể thay thế mô hình lập kế hoạch hoặc kiểm thử. Kiểm tra người nhận trước khi gửi.</string>
+    <string name="eta_route_vision">Ưu tiên cho ảnh chụp màn hình OWL</string>
+    <string name="eta_route_vision_pick">Ưu tiên cho ảnh chụp màn hình</string>
+</resources>
