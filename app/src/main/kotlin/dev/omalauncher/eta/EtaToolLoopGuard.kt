@@ -80,7 +80,7 @@ internal class EtaToolLoopGuard {
         } catch (_: IllegalArgumentException) {
             return original
         }
-        val cwd = dir.takeUnless { it == workspace?.replayDirectory() }
+        val cwd = dir.takeUnless { it == (workspace ?: EtaWorkspace.HOME).replayDirectory() }
         if (cwd == requested) return original
         val canonical = etaCallKey(name, JSONObject(arguments.toString()).put("cwd", cwd))
         if (original in completed) remember(canonical)

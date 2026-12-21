@@ -206,6 +206,22 @@ class EtaReplayBoundaryTest {
         assertEquals("ALREADY_EXECUTED", receipt(next).getString("code"))
     }
 
+    @Test fun anUnselectedWorkspaceRecognizesGuestHomeAfterRestoringAReceipt() {
+        for (name in listOf("arch_run", ANDROID_ROOT_RUN, "arch_write_file")) {
+            val args = if (name == "arch_write_file") JSONObject().put("path", "suffix").put("text", "X")
+                else JSONObject().put("command", append)
+            val first = EtaToolLoopGuard()
+            first.receipt(first.callKey(name, args, null), name, JSONObject().put("ok", true))
+            val checkpoint = first.checkpoint(listOf(EtaMessage("user", "continue", liveClarification = true)))
+            val restored = EtaToolLoopGuard()
+            restored.restoreCheckpoint(JSONObject(checkNotNull(checkpoint.single().providerMessage)))
+            args.put("cwd", EtaWorkspace.HOME)
+            assertEquals("ALREADY_EXECUTED", restored.replayCode(restored.callKey(name, args, null), name))
+            assertNull(restored.replayCode(restored.callKey(name, args, "/root/project"), name))
+            assertNull(restored.replayCode(restored.callKey(name, args.put("cwd", "."), null), name))
+        }
+    }
+
     @Test fun replayMatchingKeepsParentTraversalAndExecutionModesDistinct() {
         val guard = EtaToolLoopGuard()
         val workspace = "/root/project"
