@@ -78,10 +78,11 @@ internal fun BarColors(draft: BarDesign, change: (BarDesign) -> Unit) {
             BarChoice(stringResource(option.title), "bar_color_${option.name.lowercase()}", option == ink) { ink = option }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.size(42.dp).frame(1.dp, Palette.border, requireNotNull(hexColor(hex)), radius = 12.dp))
-        BracketAction(hex, Palette.accent, Modifier.testTag("bar_hex")) { editing = true }
-        Spacer(Modifier.weight(1f))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.size(42.dp).frame(1.dp, Palette.border, requireNotNull(hexColor(hex)), radius = 12.dp))
+            BracketAction(hex, Palette.accent, Modifier.testTag("bar_hex")) { editing = true }
+        }
         BracketAction(stringResource(R.string.style_reset), Palette.muted) { change(ink.write(draft, ink.read(BarDesign()))) }
     }
     for (channel in 0..2) {

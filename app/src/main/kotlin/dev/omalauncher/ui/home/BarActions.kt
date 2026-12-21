@@ -145,7 +145,8 @@ private fun BarBinding(gesture: String, ref: String, text: Color, muted: Color) 
 internal fun rememberBarAction(runtime: Runtime, state: LauncherState): (String) -> Unit {
     val context = LocalContext.current
     val embedded = LocalEtaEntries.current.hasEntryPoint()
-    return remember(context, runtime, state, embedded) {
+    val terminalTitle = stringResource(R.string.activity_terminal)
+    return remember(context, runtime, state, embedded, terminalTitle) {
         { action ->
             if (runtime.promptBar.enabled) when (action) {
                 "eta" -> if (embedded) state.openEta() else runtime.openAiChat(EtaEntryOrigin.Home)
@@ -157,7 +158,7 @@ internal fun rememberBarAction(runtime: Runtime, state: LauncherState): (String)
                 "settings" -> state.show()
                 "terminal" -> {
                     state.closeNow()
-                    runtime.terminal(null, context.getString(R.string.activity_terminal))
+                    runtime.terminal(null, terminalTitle)
                 }
                 else -> if (action.startsWith("app:")) {
                     val app = resolveBarApp(runtime.androidApps.apps, action)

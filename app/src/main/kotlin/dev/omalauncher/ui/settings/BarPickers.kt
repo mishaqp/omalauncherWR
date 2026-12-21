@@ -34,8 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -140,8 +142,11 @@ internal fun BarImagePicker(
             if (busy) {
                 BasicText(stringResource(R.string.pages_loading), style = Mono)
             } else {
+                val delete = stringResource(R.string.files_delete)
+                val labelWidth = rememberTextMeasurer().measure("[ $delete ]", Mono).size.width
+                val minWidth = with(LocalDensity.current) { maxOf(104.dp, labelWidth.toDp() + 18.dp) }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(104.dp),
+                    columns = GridCells.Adaptive(minWidth),
                     modifier = Modifier.weight(1f, fill = false),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -157,7 +162,7 @@ internal fun BarImagePicker(
                                 if (image != null) Image(image, stringResource(R.string.style_wallpaper_image),
                                     Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                             }
-                            BracketAction(stringResource(R.string.files_delete), Palette.muted, Modifier.testTag("bar_delete_$id")) {
+                            BracketAction(delete, Palette.muted, Modifier.testTag("bar_delete_$id")) {
                                 if (id in inUse || "image:$id" in inUse) error = R.string.bar_image_used else removing = id
                             }
                         }

@@ -170,8 +170,8 @@ private fun BarPresets(settings: PromptBarSettings, style: PromptBarStyle?, load
         replacing = null
         naming = false
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText("${presets.size} / ${PromptBarSettings.MAX_PRESETS}", Modifier.weight(1f), style = Mono.copy(color = Palette.muted))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        BasicText("${presets.size} / ${PromptBarSettings.MAX_PRESETS}", style = Mono.copy(color = Palette.muted))
         if (style != null) {
             BracketAction(stringResource(R.string.bar_save), Palette.accent, Modifier.testTag("bar_save_preset")) { naming = true }
         }

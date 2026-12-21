@@ -2,7 +2,7 @@
 
 The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`7ae5f554`](https://github.com/SimonSchubert/omalauncher/commit/7ae5f554eefcd2339e643f8dbbdd9bc03f0ed3f3). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
-**WR.79.1** adds a search bar editor in **Settings → Appearance → Search bar**.
+**WR.79.2** adds a search bar editor in **Settings → Appearance → Search bar**.
 Customize the shape, typography, colors, opacity and motion. Import a photo or
 icon, choose the actions for a tap and a long press, then review and apply the
 result. Save up to 20 styles, follow the current theme and OWL panel again, or
@@ -10,7 +10,7 @@ disable the entire bar without losing a design.
 
 You can also ask Eta to edit a design. The draft uses placeholders for your
 images and apps. Choose local items in the proposal before applying it.
-[Release notes](CHANGELOG.md#210-oml791-versioncode-222)
+[Release notes](CHANGELOG.md#210-oml792-versioncode-223)
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the
