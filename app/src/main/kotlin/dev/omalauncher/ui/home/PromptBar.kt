@@ -102,7 +102,6 @@ import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
-import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.lang.Global
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Str
@@ -188,6 +187,8 @@ internal fun PromptBar(
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
+
+    val look = PromptBarLook.of(drawer())
 
     var agentsOpen by remember { mutableStateOf(false) }
 
@@ -302,14 +303,14 @@ internal fun PromptBar(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = PromptBarHeight)
-                    .tile(listening || focused)
+                    .then(look.frame(listening || focused))
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!listening && (if (panelShown) EtaEntry.Search else EtaEntry.Panel) in entries) {
                     EtaBarButton(state, panelShown)
                 }
-                AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                AgentName(runtime, look, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -319,8 +320,8 @@ internal fun PromptBar(
                     },
                     readOnly = listening,
                     maxLines = 5,
-                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) Palette.accent else Palette.foreground),
-                    cursorBrush = SolidColor(Palette.accent),
+                    textStyle = look.style(if (listening) look.accent else look.text, TextSize.Item),
+                    cursorBrush = SolidColor(look.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { submit() }),
                     modifier =
@@ -364,13 +365,13 @@ internal fun PromptBar(
                                     !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
-                            BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            BasicText(hint, style = look.style(look.muted, TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                         }
                     },
                 )
-                if (text.isNotEmpty() && !listening) ClearTextButton { state.query = "" }
+                if (text.isNotEmpty() && !listening) ClearTextButton(look.muted) { state.query = "" }
                 val shownDrawer = drawer()
                 val hint = shownDrawer?.enterHint()
                 val enter = hint ?: stringResource(R.string.prompt_enter_ask)
@@ -379,10 +380,11 @@ internal fun PromptBar(
                         Modifier.clickable {
                             if (shownDrawer === drawer() && shownDrawer?.enterHint() == hint) submit(explicit = true)
                         }.padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
+                    ) { BasicText(enter, style = look.style(look.accent)) }
                 }
                 if (!panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) EtaPromptCapsule()
                 MicButton(
+                    color = look.text,
                     listening = listening,
                     voice = opensVoice,
                     onTap = { if (speech.listening) speech.stop() else tapMic() },
@@ -396,7 +398,7 @@ internal fun PromptBar(
             }
             if (agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
             if (listening) {
-                val accent = Palette.accent
+                val accent = look.accent
                 Box(
                     Modifier.matchParentSize().drawBehind {
                         val h = 3.dp.toPx()
@@ -412,6 +414,7 @@ private const val HOLD_MILLIS = 250L
 
 @Composable
 private fun MicButton(
+    color: Color,
     listening: Boolean,
     voice: Boolean,
     onTap: () -> Unit,
@@ -468,7 +471,7 @@ private fun MicButton(
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { if (voice && !listening) VoiceIcon(Palette.foreground) else MicIcon(if (listening) Palette.background else Palette.foreground) }
+    ) { if (voice && !listening) VoiceIcon(color) else MicIcon(if (listening) Palette.background else color) }
 }
 
 @Composable
@@ -521,6 +524,7 @@ internal fun MicIcon(color: Color) {
 @Composable
 private fun AgentName(
     runtime: Runtime,
+    look: PromptBarLook,
     open: Boolean,
     onToggle: () -> Unit,
     onManage: () -> Unit,
@@ -532,8 +536,8 @@ private fun AgentName(
             .padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) Palette.muted else Palette.accent))
-        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
+        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = look.style(if (agent == null) look.muted else look.accent))
+        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, look.muted, Modifier.padding(start = 4.dp))
     }
 }
 
