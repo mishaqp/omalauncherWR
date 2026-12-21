@@ -1,0 +1,18 @@
+<resources>
+    <string name="wr_update_title">WR-updates</string>
+    <string name="wr_update_auto">Automatisch controleren</string>
+    <string name="wr_update_stable">Alleen stabiele versies</string>
+    <string name="wr_update_preview">Ook testversies</string>
+    <string name="wr_update_check">Nu controleren</string>
+    <string name="wr_update_current">Geen nieuwere versie in dit kanaal</string>
+    <string name="wr_update_notes">Wat is er nieuw</string>
+    <string name="wr_update_download">APK downloaden</string>
+    <string name="wr_update_verify">APK controleren…</string>
+    <string name="wr_update_install">Update installeren</string>
+    <string name="wr_update_permission">Sta installatie vanuit deze bron toe in Android en tik opnieuw op Installeren.</string>
+    <string name="wr_update_network">GitHub is niet beschikbaar. Probeer het later opnieuw.</string>
+    <string name="wr_update_transfer">Downloaden mislukt. Controleer je verbinding en de vrije ruimte.</string>
+    <string name="wr_update_unsafe">Ongeldige of incompatibele APK. Installatie geblokkeerd.</string>
+    <string name="wr_update_installer">Kan het installatieprogramma van Android niet openen.</string>
+    <string name="wr_update_busy">Wacht tot de overige updates klaar zijn.</string>
+</resources>
