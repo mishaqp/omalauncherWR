@@ -36,6 +36,27 @@ internal suspend fun etaTeamApiCall(
     return reply.etaPeerText()
 }
 
+internal class EtaTeamCliInterrupted : Exception()
+
+internal suspend fun etaTeamCliCall(
+    console: EtaLocalCodexRuntime, target: EtaWorkshopModel.Console, instructions: String, prompt: String,
+    files: List<EtaAttachment.Text>, meter: EtaWorkshopUsageMeter,
+): String = console.run(
+    UUID.randomUUID().toString(), null, null, instructions, prompt, files,
+    onEvent = { event ->
+        when (event) {
+            EtaLocalCodexEvent.TurnSent -> meter.sent()
+            EtaLocalCodexEvent.Interrupted -> {
+                currentCoroutineContext().ensureActive()
+                throw EtaTeamCliInterrupted()
+            }
+            else -> Unit
+        }
+    },
+    approve = { false }, agent = target.agent, settings = target.settings,
+    accessMode = EtaAccessMode.ReadOnly, onWorkshopUsage = meter::snapshot,
+)
+
 @MainThread
 internal suspend fun etaRunTeam(
     chat: EtaChatModel, runtime: Runtime, plan: EtaTeamPlan, wirePrompt: String, outgoing: List<EtaAttachment>,
@@ -85,12 +106,7 @@ internal suspend fun etaRunTeam(
             }
             is EtaWorkshopModel.Console -> {
                 checkRecipients()
-                EtaLocalCodexRuntime(runtime).run(
-                    UUID.randomUUID().toString(), null, null, instructions, wirePrompt, files,
-                    onEvent = { if (it == EtaLocalCodexEvent.TurnSent) meter.sent() },
-                    approve = { false }, agent = target.agent, settings = target.settings,
-                    accessMode = EtaAccessMode.ReadOnly, onWorkshopUsage = meter::snapshot,
-                )
+                etaTeamCliCall(EtaLocalCodexRuntime(runtime), target, instructions, wirePrompt, files, meter)
             }
         }
         text?.takeUnless { result ->

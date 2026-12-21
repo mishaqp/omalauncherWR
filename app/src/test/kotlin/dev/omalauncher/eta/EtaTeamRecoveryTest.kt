@@ -1,6 +1,9 @@
 package dev.omalauncher.eta
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -22,6 +25,79 @@ class EtaTeamRecoveryTest {
 
     private fun save(progress: EtaTeamProgress) =
         journal.save("chat", progress.copy(owner = "owner", leaderLabel = "leader", dispatch = dispatch))
+
+    @Test fun interruptedCliHelperLeavesItsParallelSiblingAndReviewAvailableAfterReopen() = runBlocking {
+        val cli = EtaWorkshopModel.Console(EtaConsoleAgent.Codex, EtaConsoleSettings(), "Codex")
+        val mixed = plan.copy(targets = plan.targets + (EtaTeamRole.Testing to cli))
+        val record = dispatch.copy(plan = mixed)
+        val runtime = EtaLocalCodexRuntime({ true }, {
+            ProcessBuilder("python3", "-u", "-c", """
+                import json, sys
+                thread = "0be3138e-c821-448d-8f4d-6afc19051ed9"
+                for line in sys.stdin:
+                    req = json.loads(line)
+                    if "id" not in req: continue
+                    result = {}
+                    if req["method"] == "thread/start":
+                        result = {"thread":{"id":thread,"ephemeral":True,"environments":[]},"approvalPolicy":"never",
+                                  "sandbox":{"type":"readOnly","networkAccess":False}}
+                    if req["method"] == "turn/start":
+                        result = {"turn":{"id":"turn-1"}}
+                    print(json.dumps({"id":req["id"], "result":result}))
+                    if req["method"] == "turn/start":
+                        print(json.dumps({"method":"turn/completed","params":{"threadId":thread,
+                                          "turn":{"id":"turn-1","status":"interrupted"}}}))
+            """.trimIndent()).start()
+        }, { it.destroyForcibly() })
+        val testingFinished = CompletableDeferred<Unit>()
+        val notes = withTimeout(10_000) {
+            etaDelegateTeam(mixed, {}, { progress ->
+                if (progress.members.any { it.role == EtaTeamRole.Testing && it.finished }) testingFinished.complete(Unit)
+            }, { it(true) }, checkpoint = {
+                journal.save("chat", it.copy(owner = "owner", dispatch = record))
+            }) { role, instructions, meter ->
+                when (role) {
+                    EtaTeamRole.Planning -> """{"Development":"draft","Testing":"check","Review":"audit"}"""
+                    EtaTeamRole.Development -> {
+                        testingFinished.await()
+                        "verified sibling response"
+                    }
+                    EtaTeamRole.Testing -> etaTeamCliCall(runtime, cli, instructions, request.text, emptyList(), meter)
+                    EtaTeamRole.Review -> {
+                        assertTrue("verified sibling response" in instructions)
+                        "review response"
+                    }
+                }
+            }
+        }
+        val reopened = checkNotNull(journal.load("chat", "owner", request))
+        assertEquals(notes, reopened.referenceNotes())
+        assertTrue("review response" in notes && "verified sibling response" in notes)
+        val failed = reopened.members.single { it.state == EtaTeamState.Failed }
+        assertEquals(EtaTeamRole.Testing, failed.role)
+        assertEquals(EtaTeamIssue.Interrupted, failed.issue)
+        val retried = mutableListOf<EtaTeamRole>()
+        etaDelegateTeam(mixed, {}, {}, { error("no parallel slot") }, retry = reopened to failed.role) { role, _, _ ->
+            retried += role
+            "test response"
+        }
+        assertEquals(listOf(EtaTeamRole.Testing), retried)
+    }
+
+    @Test fun revocationInsideAHelperStillStopsTheTeamAndSkipsReview() = runBlocking {
+        val sent = mutableListOf<EtaTeamRole>()
+        val result = runCatching {
+            etaDelegateTeam(plan, {}, {}, { it(false) }, checkpoint = ::save) { role, _, _ ->
+                sent += role
+                if (role == EtaTeamRole.Planning) """{"Testing":"check","Review":"audit"}"""
+                else throw CancellationException("Team profile removed")
+            }
+        }
+        assertTrue(result.exceptionOrNull() is CancellationException)
+        assertEquals(listOf(EtaTeamRole.Planning, EtaTeamRole.Testing), sent)
+        val reopened = checkNotNull(journal.load("chat", "owner", request))
+        assertTrue(reopened.members.drop(1).all { it.state == EtaTeamState.Cancelled })
+    }
 
     @Test fun liveSnapshotsReplaceEachOtherAndCancellationPreservesTheLastReport() = runBlocking {
         var progress = EtaTeamProgress(emptyList())

@@ -194,6 +194,9 @@ internal suspend fun etaDelegateTeam(
                 response?.getOrNull()
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (_: EtaTeamCliInterrupted) {
+                issue = EtaTeamIssue.Interrupted
+                null
             } catch (_: java.net.SocketTimeoutException) {
                 issue = EtaTeamIssue.Timeout
                 null
