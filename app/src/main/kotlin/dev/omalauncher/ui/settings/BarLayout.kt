@@ -118,7 +118,7 @@ internal fun BarSlider(
         }
         Spacer(
             Modifier.weight(1f).height(36.dp).padding(horizontal = 10.dp).testTag(tag)
-                .semantics {
+                .semantics(mergeDescendants = true) {
                     contentDescription = label
                     stateDescription = text
                     progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), span - 1)

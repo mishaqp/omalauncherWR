@@ -816,7 +816,7 @@ internal fun EtaBarProposal(
         }
     }
     val ready = style != null && pending.isEmpty()
-    val applied = ready && settings.custom?.source == style?.source
+    val applied = ready && settings.custom?.source == style.source
     EtaPill(stringResource(if (applied) R.string.prompt_bar_applied else R.string.prompt_bar_apply),
         primary = ready && !applied, enabled = ready && !applied && selection.picking == null, icon = EtaIcon.Check,
         modifier = Modifier.fillMaxWidth().testTag("eta_apply_prompt_bar")) {

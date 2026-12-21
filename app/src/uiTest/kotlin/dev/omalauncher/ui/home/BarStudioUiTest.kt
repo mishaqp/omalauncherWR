@@ -16,8 +16,9 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -79,21 +80,21 @@ class BarStudioUiTest {
     }
 
     private fun tap(tag: String) {
-        val node = compose.onNodeWithTag(tag)
-        if (!node.isDisplayed()) node.performScrollTo()
+        val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
+        if (hasAnyAncestor(hasScrollAction()).matches(node.fetchSemanticsNode())) node.performScrollTo()
         node.assertIsDisplayed().assertIsEnabled().performTouchInput { click() }
     }
 
     @Test fun previewAndReviewStayLocalUntilApplied() {
         studio()
         tap("bar_height_more")
-        compose.onNodeWithTag("prompt_bar_sample").assertHeightIsAtLeast(49.dp)
+        compose.onNodeWithTag("prompt_bar_sample", useUnmergedTree = true).assertHeightIsAtLeast(49.dp)
         compose.onNodeWithTag("bar_apply").assertDoesNotExist()
         tap("bar_review")
         compose.onNodeWithTag("bar_apply").assertIsEnabled()
         compose.runOnIdle { assertNull(reopen().custom) }
         tap("bar_cancel")
-        compose.onNodeWithTag("prompt_bar_sample").assertDoesNotExist()
+        compose.onNodeWithTag("prompt_bar_sample", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { assertNull(reopen().custom) }
 
         tap("bar_edit")
@@ -101,7 +102,7 @@ class BarStudioUiTest {
         tap("bar_review")
         tap("bar_apply")
         compose.runOnIdle { assertEquals(49, reopen().custom?.design?.height) }
-        compose.onNodeWithTag("prompt_bar_sample").assertHeightIsAtLeast(49.dp)
+        compose.onNodeWithTag("prompt_bar_sample", useUnmergedTree = true).assertHeightIsAtLeast(49.dp)
     }
 
     @Test fun unreadableColorsPreventReviewAndSavingUntilCorrected() {
@@ -173,7 +174,7 @@ class BarStudioUiTest {
             activity.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
         }
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("bar_blur").fetchSemanticsNodes().isNotEmpty() &&
+            compose.onAllNodesWithTag("bar_blur", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodesWithTag("bar_review").fetchSemanticsNodes().isNotEmpty()
         }
         val id = compose.runOnIdle {
@@ -183,7 +184,7 @@ class BarStudioUiTest {
         tap("bar_review")
         tap("bar_apply")
         compose.runOnIdle { assertEquals(id, reopen().custom?.design?.image) }
-        val sample = compose.onNodeWithTag("prompt_bar_sample").performScrollTo().assertIsDisplayed()
+        val sample = compose.onNodeWithTag("prompt_bar_sample", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         val bounds = sample.fetchSemanticsNode().boundsInWindow
         val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         try {

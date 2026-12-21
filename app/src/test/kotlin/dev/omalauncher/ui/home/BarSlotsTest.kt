@@ -21,10 +21,21 @@ class BarSlotsTest {
                 assertEquals(allTags.toSet(), flat.map { it.tag }.toSet())
                 assertEquals(design.left.take(slots.left.size), slots.left.map { it.button })
                 assertEquals(design.right.take(slots.right.size), slots.right.map { it.button })
-                assertEquals(total * BAR_CELL > width && total > 0, slots.more.isNotEmpty())
+                assertEquals(total * BAR_CELL > maxOf(BAR_CELL, width), slots.more.isNotEmpty())
                 val count = visible.size + if (slots.more.isEmpty()) 0 else 1
                 assertTrue(count * BAR_CELL <= maxOf(BAR_CELL, width))
             }
+        }
+    }
+
+    @Test fun aSingleButtonUsesTheLastSlotDirectlyOnEitherSide() {
+        val buttons = listOf(BarButton("heart", "drawer", "settings"))
+        for (width in listOf(-20, 0, BAR_CELL - 1, BAR_CELL, BAR_CELL + 1)) {
+            val left = barSlots(BarDesign(left = buttons), width)
+            val right = barSlots(BarDesign(right = buttons), width)
+            assertEquals(buttons.single(), left.left.single().button)
+            assertEquals(buttons.single(), right.right.single().button)
+            assertTrue(left.more.isEmpty() && right.more.isEmpty())
         }
     }
 
