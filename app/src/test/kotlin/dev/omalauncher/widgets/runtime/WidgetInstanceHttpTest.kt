@@ -6,6 +6,7 @@ import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +25,14 @@ import java.util.Collections
 /** An answer that comes late doesn't land in a source or a state after what it was asked for changed (#327). */
 class WidgetInstanceHttpTest {
     private val calls = Collections.synchronizedList(ArrayList<String>())
+    private val slowStarted = CompletableDeferred<Unit>()
+    private val releaseSlow = CompletableDeferred<Unit>()
+
+    private suspend fun whileRequestPending(change: () -> Unit) {
+        withTimeout(8_000) { slowStarted.await() }
+        change()
+        releaseSlow.complete(Unit)
+    }
 
     private val base =
         Proxy.newProxyInstance(Services::class.java.classLoader, arrayOf(Services::class.java)) { _, _, _ -> null } as Services
@@ -39,7 +49,10 @@ class WidgetInstanceHttpTest {
             ): ShellResult {
                 val auth = headers["Authorization"].orEmpty()
                 calls += "$url [$auth]"
-                if ("slow" in url || "slow" in auth) delay(600)
+                if ("slow" in url || "slow" in auth) {
+                    slowStarted.complete(Unit)
+                    releaseSlow.await()
+                }
                 return ShellResult("$url [$auth]", "", 200)
             }
         }
@@ -69,6 +82,9 @@ class WidgetInstanceHttpTest {
         }
         w.start(scope) { true }
         try {
+            withTimeout(8_000) {
+                while (seen.isEmpty()) delay(5)
+            }
             body(w, slot, seen)
         } finally {
             w.stop().invoke()
@@ -78,8 +94,7 @@ class WidgetInstanceHttpTest {
 
     @Test fun lateAnswerForAnOldUrlIsDropped() =
         run(" state acct = \"slow-a\"\n source s = http(\"https://x.test/${'$'}{acct}\") every 30m") { w, slot, seen ->
-            delay(100)
-            w.write(slot("acct"), Str("b"))
+            whileRequestPending { w.write(slot("acct"), Str("b")) }
             delay(2000)
             assertEquals(listOf("https://x.test/slow-a []", "https://x.test/b []"), calls.toList())
             assertEquals(listOf(Null, Str("https://x.test/b []")), seen.toList())
@@ -87,7 +102,9 @@ class WidgetInstanceHttpTest {
 
     @Test fun changedHeadersFetchAgain() =
         run(" state tok = \"a\"\n source s = http(\"https://x.test/items\", {Authorization: tok}) every 30m") { w, slot, seen ->
-            delay(300)
+            withTimeout(8_000) {
+                while (seen.lastOrNull() != Str("https://x.test/items [a]")) delay(5)
+            }
             w.write(slot("tok"), Str("b"))
             delay(2000)
             assertEquals(listOf("https://x.test/items [a]", "https://x.test/items [b]"), calls.toList())
@@ -96,8 +113,7 @@ class WidgetInstanceHttpTest {
 
     @Test fun lateAnswerForOldHeadersIsDropped() =
         run(" state tok = \"slow-a\"\n source s = http(\"https://x.test/items\", {Authorization: tok}) every 30m") { w, slot, seen ->
-            delay(100)
-            w.write(slot("tok"), Str("b"))
+            whileRequestPending { w.write(slot("tok"), Str("b")) }
             delay(2000)
             assertEquals(listOf(Null, Str("https://x.test/items [b]")), seen.toList())
         }
@@ -113,8 +129,9 @@ class WidgetInstanceHttpTest {
     @Test fun lastPostSentWins() =
         run(" state s = null") { w, slot, seen ->
             w.post("https://x.test/slow-first", Null, emptyMap(), slot("s"), "POST", null)
-            delay(50)
-            w.post("https://x.test/second", Null, emptyMap(), slot("s"), "POST", null)
+            whileRequestPending {
+                w.post("https://x.test/second", Null, emptyMap(), slot("s"), "POST", null)
+            }
             delay(1200)
             assertEquals(2, calls.size)
             assertTrue(seen.toString(), seen.none { "slow-first" in it.toString() })

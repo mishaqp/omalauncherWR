@@ -161,13 +161,12 @@ class HomeStore(
             synced.setProblems(listOf("$FILE: restart the launcher to migrate a previous layout."))
             return null
         }
-        applying = true
-        try {
-            for ((screen, section) in decoded.screens) layout.setPageIds(section.pageIds(), screen)
-        } finally {
-            applying = false
+        val gone = apply(decoded, problems)
+        if (gone == null) {
+            synced.readable = false
+            synced.setProblems(problems + "$FILE: none of the listed apps could be found; home stays as it is")
+            return null
         }
-        val gone = apply(decoded.layout, problems)
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
             val section = decoded.screens[screen]
@@ -273,9 +272,10 @@ class HomeStore(
     }
 
     private fun apply(
-        file: HomeLayout,
+        decoded: HomeFile.Decoded,
         problems: MutableList<String>,
-    ): Boolean {
+    ): Boolean? {
+        val file = decoded.layout
         val numbers = HomeFile.numbers(file.pages)
         val specs = engine.specs.filter(engine::onHome).associateBy { it.file.name }
         val cols = layout.columnsOf(Screen.MAIN)
@@ -362,8 +362,10 @@ class HomeStore(
             }
         }
 
+        if (!file.canReplaceShortcuts(known.size, apps.size)) return null
         applying = true
         try {
+            for ((screen, section) in decoded.screens) layout.setPageIds(section.pageIds(), screen)
             for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
             shortcuts.replace(apps, folders)
             for ((key, cell) in cells) if (cell == null) layout.clearCell(key, Screen.MAIN) else layout.set(key, cell, Screen.MAIN)

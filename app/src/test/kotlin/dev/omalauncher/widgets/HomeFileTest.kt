@@ -2,6 +2,7 @@ package dev.omalauncher.widgets
 
 import dev.omalauncher.theme.Toml
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -117,6 +118,35 @@ class HomeFileTest {
         for (text in listOf("[[page]]\ntiles = []", "[[page]]\nface = \"a.owl\"", "[[page]]\ntiles = [ { app = \"good\" }, { app = 1 } ]")) {
             assertTrue(text, HomeFile.decode(Toml.parse(text), 6).canApply)
         }
+    }
+
+    @Test fun unfinishedPageIsNotAnExplicitRequestToClearHome() {
+        val result = HomeFile.decode(Toml.parse("[[page]]\n"), 6)
+        assertTrue(result.problems.isNotEmpty() && !result.canApply)
+    }
+
+    @Test fun anInvalidFolderIsNotAUsableLayout() {
+        fun read(members: String) = HomeFile.decode(Toml.parse("[[page]]\ntiles = [{folder=\"Work\"$members}]"), 6)
+        for (members in listOf("", ",apps=1", ",apps=[]", ",apps=[1]", ",apps=[\"\"]")) {
+            val result = read(members)
+            assertTrue(members, result.problems.isNotEmpty() && !result.canApply)
+        }
+        val mixed = read(",apps=[1,\"valid\"]")
+        assertTrue(mixed.canApply && mixed.problems.isNotEmpty())
+        assertEquals(listOf(TilePage(listOf(FolderTile("Work", listOf("valid"), null)))), mixed.layout.pages)
+    }
+
+    @Test fun anUnavailableAppCatalogCannotBeMistakenForRemovingEveryPin() {
+        fun layout(tiles: String) = HomeFile.decode(Toml.parse("[[page]]\ntiles = [$tiles]"), 6).layout
+        val app = "{app=\"org.example.browser\"}"
+        val folder = "{folder=\"Work\",apps=[\"linux:missing.desktop\"]}"
+        for (requested in listOf(app, folder, "$app,$folder")) {
+            assertFalse(layout(requested).canReplaceShortcuts(existing = 2, resolved = 0))
+            assertTrue(layout(requested).canReplaceShortcuts(existing = 2, resolved = 1))
+            assertTrue(layout(requested).canReplaceShortcuts(existing = 0, resolved = 0))
+        }
+        assertTrue(layout("").canReplaceShortcuts(existing = 2, resolved = 0))
+        assertTrue(layout("{widget=\"clock.owl\"}").canReplaceShortcuts(existing = 2, resolved = 0))
     }
 
     @Test fun splittingAFolderReusesItsOldIdOnlyOnce() {

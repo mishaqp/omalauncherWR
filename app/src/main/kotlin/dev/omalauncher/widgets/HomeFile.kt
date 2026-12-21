@@ -36,6 +36,11 @@ data class HomeLayout(
     val columns: Int,
     val pages: List<PageEntry>,
 ) {
+    internal fun canReplaceShortcuts(existing: Int, resolved: Int) =
+        existing == 0 || resolved > 0 || pages.none { page ->
+            page is TilePage && page.tiles.any { it is AppTile || it is FolderTile }
+        }
+
     internal fun pageIds(): Map<Int, String> {
         val numbers = HomeFile.numbers(pages)
         return pages.mapIndexedNotNull { i, page -> (page as? TilePage)?.id?.let { numbers[i] to it } }.toMap()
@@ -192,6 +197,7 @@ object HomeFile {
             }
             val id = ids.read(p)
             val tiles = p["tiles"] ?: if (id != null) emptyList<Any>() else null
+            if (p.isEmpty()) problems += "$where: a page needs a face or tiles"
             if (tiles != null) {
                 if (face != null) problems += "$where: a face fills its page; its tiles went on the next"
                 if (tiles !is List<*>) {
@@ -232,9 +238,10 @@ object HomeFile {
             "widget" -> WidgetTile(name, cell)
             "app" -> AppTile(name, cell)
             else -> {
-                val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
-                if (t["apps"] !is List<*> || apps.size != (t["apps"] as List<*>).size) problems += "$where: apps takes a list of apps in quotes"
-                FolderTile(name.trim().ifEmpty { null }, apps, cell)
+                val raw = t["apps"] as? List<*>
+                val apps = raw?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
+                if (apps.isEmpty() || apps.size != raw?.size) problems += "$where: apps takes a non-empty list of apps in quotes"
+                if (apps.isEmpty()) null else FolderTile(name.trim().ifEmpty { null }, apps, cell)
             }
         }
     }
