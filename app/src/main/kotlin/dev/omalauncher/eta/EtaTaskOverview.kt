@@ -72,7 +72,7 @@ internal fun EtaTaskOverview(
     if (!running && team == null && !open) return
     val task = EtaTasks.active.firstOrNull { it.model === model }
     val now = taskTime(task != null)
-    val signal = task?.health?.status(now)
+    val signal = task?.signalAt(now)
     val began by remember(model) { derivedStateOf { model.telemetry?.began } }
     val elapsed = began?.takeIf { running }?.let { DateUtils.formatElapsedTime((now - it).coerceAtLeast(0) / 1000) }
     val title = stringResource(if (running) R.string.eta_task_current else R.string.eta_run_details)
@@ -122,7 +122,7 @@ internal fun EtaTaskOverview(
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item("root") {
                 EtaTaskRoot(model, prompt, plan, run, waiting)
-                if (signal == EtaTaskSignal.Quiet && task != null) {
+                if (signal == EtaTaskSignal.Quiet) {
                     val since = DateUtils.formatElapsedTime((now - task.health.lastProgress).coerceAtLeast(0) / 1000)
                     EtaText(stringResource(R.string.eta_task_quiet_help, since), Modifier.padding(vertical = 8.dp)
                         .testTag("eta_task_stalled"), size = 14, color = etaUi.danger)

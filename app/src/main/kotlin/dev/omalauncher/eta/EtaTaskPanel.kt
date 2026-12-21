@@ -111,6 +111,10 @@ internal fun taskTime(running: Boolean): Long {
 }
 
 @Composable
+internal fun EtaActiveTask.signalAt(now: Long): EtaTaskSignal? =
+    remember(this, now) { derivedStateOf { health.status(now) } }.value
+
+@Composable
 internal fun EtaTaskSignal.label(): String = stringResource(when (this) {
     EtaTaskSignal.Quiet -> R.string.eta_task_quiet
     EtaTaskSignal.Offline -> R.string.eta_personal_offline
@@ -126,7 +130,7 @@ private fun DenseTaskStatus(task: EtaActiveTask, modifier: Modifier) {
     val operation by remember(model) { derivedStateOf { model.taskLabel() } }
     val start by remember(model) { derivedStateOf { model.telemetry?.began } }
     val now = taskTime(true)
-    val signal = task.health.status(now)
+    val signal = task.signalAt(now)
     val label = signal?.label() ?: stringResource(operation)
     val elapsed = start?.let { taskElapsed(now - it) }
     val showState = signal != null || model.etaWaitingForInput() || model.taskQueued
@@ -145,7 +149,7 @@ internal fun TaskStatus(task: EtaActiveTask, modifier: Modifier, compact: Boolea
         if (steps.isNullOrEmpty()) null else "${steps.count { it.status == EtaPlanStatus.Done }}/${steps.size}"
     } }
     val now = taskTime(true)
-    val signal = task.health.status(now)
+    val signal = task.signalAt(now)
     val waiting = model.requiresInput() || signal == EtaTaskSignal.Quiet
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!compact) {

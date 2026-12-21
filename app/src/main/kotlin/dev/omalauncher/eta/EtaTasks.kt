@@ -55,7 +55,7 @@ internal class EtaActiveTask(
         }.collect { sample ->
             val old = previous
             val response = old != null && (sample.reply.isNotBlank() && sample.reply != old.reply ||
-                !sample.run?.summary.isNullOrBlank() && sample.run?.summary != old.run?.summary ||
+                !sample.run?.summary.isNullOrBlank() && sample.run.summary != old.run?.summary ||
                 sample.run?.firstReply != null && old.run?.firstReply == null ||
                 sample.run?.codex?.firstModelActivity != null && old.run?.codex?.firstModelActivity == null)
             health = health.progress(SystemClock.elapsedRealtime(), sample.run, sample.blocked, response)
