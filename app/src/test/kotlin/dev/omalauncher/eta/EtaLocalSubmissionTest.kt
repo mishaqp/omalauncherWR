@@ -52,6 +52,30 @@ class EtaLocalSubmissionTest {
         assertFalse(unknown.pending)
     }
 
+    @Test fun durableTeamCheckpointKeepsTheNextDraftEvenIfTheLeaderNeverBecomesReady() {
+        val submission = EtaLocalSubmission(draft)
+        val next = file.copy(content = "Next file")
+        val edited = draft.copy(text = "Next prompt", attachments = listOf(file, next))
+        val remaining = requireNotNull(submission.onCheckpoint(team = true, ephemeral = false, current = edited))
+        assertEquals("Next prompt", remaining.text)
+        assertSame(next, remaining.attachments.single())
+        assertNull(remaining.quote)
+        assertFalse(submission.pending)
+        assertNull(submission.finish(false, "startup_timeout", remaining))
+        assertNull(submission.consume(EtaLocalCodexEvent.TurnSent, draft))
+        assertEquals(EtaDraft(), EtaLocalSubmission(draft).onCheckpoint(true, false, draft))
+    }
+
+    @Test fun ordinaryAndEphemeralConsolesStillWaitForActualDelivery() {
+        for ((team, ephemeral) in listOf(false to false, false to true, true to true)) {
+            val submission = EtaLocalSubmission(draft)
+            assertNull(submission.onCheckpoint(team, ephemeral, draft))
+            assertTrue(submission.pending)
+            assertNull(submission.finish(false, "thread_busy", draft))
+            assertEquals(EtaDraft(), submission.consume(EtaLocalCodexEvent.TurnSent, draft))
+        }
+    }
+
     @Test fun onlyOriginalInputsAreConsumedOnceForBothConsoleProtocols() {
         for (event in listOf(EtaLocalCodexEvent.TurnSent, EtaLocalCodexEvent.Text("Qwen reply"))) {
             val submission = EtaLocalSubmission(draft)

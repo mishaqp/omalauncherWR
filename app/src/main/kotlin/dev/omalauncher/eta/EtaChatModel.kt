@@ -2480,8 +2480,10 @@ internal class EtaChatModel(
                         if (resumeSaved && originalDraft.attachments.isNotEmpty() && submission == null) {
                             attachments = attachments.filter { file -> originalDraft.attachments.none { it === file } }
                         }
-                        if (consumeComposer && submission == null) {
-                            applyComposer(etaConsumeSentDraft(originalDraft, composerSnapshot() ?: EtaDraft()))
+                        if (consumeComposer) {
+                            val currentDraft = composerSnapshot() ?: EtaDraft()
+                            if (submission == null) applyComposer(etaConsumeSentDraft(originalDraft, currentDraft))
+                            else submission.onCheckpoint(team != null, ephemeral, currentDraft)?.let(::applyComposer)
                         }
                         if (queued != null) {
                             val before = queuedMessages
@@ -2491,7 +2493,7 @@ internal class EtaChatModel(
                                 throw ArchiveFailure(java.io.IOException("Could not save queued delivery state"))
                             }
                         } else persistComposer(refresh = false)
-                        runSaved = submission == null
+                        runSaved = submission?.pending != true
                         viewModelScope.launch { refreshDirectory() }
                     }
                 }

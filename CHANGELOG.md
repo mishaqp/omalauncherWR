@@ -7,10 +7,11 @@ Dates are when the build was uploaded to Play.
 ## 2.1.0-oml.76 (versionCode 218)
 
 - Save team role choices and optional input prices. Review actual recipients before sending. Inspect helper results and usage, then retry one failed role without replaying the team.
+- Clear a saved console team prompt once, even if the run stops before the lead agent starts. Keep follow-up edits and attachments.
 - Distinguish network recovery from a resumed reply. Show inactivity after two minutes and switch between running tasks.
 - Branch at a completed message, jump to headings and open code full screen. Review changes by task and recheck saved versions before undo.
 - Recover unsent workshop text, find and replace source, choose an OWL image model and check generated previews at three sizes.
-- Retain bounded frame totals per screen while recording diagnostics. Report the OWL compiler error line without exporting widget source.
+- Retain bounded frame totals per screen when persistent diagnostics are enabled. Report the OWL compiler error line without exporting widget source.
 - Add Dutch to the launcher, stock widgets and Eta. Keep compact history and workshop controls usable on small screens with large text.
 
 ## 2.1.0-oml.75.1 (versionCode 217)

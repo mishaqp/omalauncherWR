@@ -24,6 +24,9 @@ internal class EtaLocalSubmission(private val original: EtaDraft) {
     var pending = true
         private set
 
+    fun onCheckpoint(team: Boolean, ephemeral: Boolean, current: EtaDraft): EtaDraft? =
+        if (team && !ephemeral) consume(current) else null
+
     fun consume(event: EtaLocalCodexEvent, current: EtaDraft): EtaDraft? =
         if (event == EtaLocalCodexEvent.TurnSent || event.confirmsDelivery()) consume(current) else null
 
