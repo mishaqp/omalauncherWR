@@ -4,17 +4,24 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import dev.omalauncher.bar.BarDesign
 import dev.omalauncher.theme.hexColor
+import dev.omalauncher.upgrade.Versioned
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal class PromptBarSettings(private val prefs: SharedPreferences) {
     var enabled by mutableStateOf(prefs.getBoolean(VISIBLE, true))
         private set
-    var custom by mutableStateOf(prefs.getString(STYLE, null)?.let(PromptBarStyle::parse))
+    var custom by mutableStateOf(readStyle())
+        private set
+    var presets by mutableStateOf(readPresets())
+        private set
+    var images by mutableStateOf(readImages())
         private set
 
     fun setVisible(visible: Boolean) {
@@ -23,54 +30,121 @@ internal class PromptBarSettings(private val prefs: SharedPreferences) {
     }
 
     fun applyStyle(style: PromptBarStyle?) {
-        if (style != null && !enabled) return
-        prefs.edit { putString(STYLE, style?.source) }
+        if (style != null && (!enabled || !hasImages(style))) return
+        prefs.edit { putString(STYLE, style?.let { Versioned.write(1, it.source) }) }
         custom = style
     }
 
-    private companion object {
-        const val VISIBLE = "wr_prompt_bar_visible"
-        const val STYLE = "wr_prompt_bar_style_v1"
+    fun savePreset(name: String, style: PromptBarStyle): Boolean {
+        val key = name.trim()
+        if (key.length !in 1..MAX_NAME || !hasImages(style)) return false
+        if (key !in presets && presets.size >= MAX_PRESETS) return false
+        writePresets(presets + (key to style))
+        return true
+    }
+
+    fun deletePreset(name: String) {
+        val key = name.trim()
+        if (key in presets) writePresets(presets - key)
+    }
+
+    fun addImage(id: String): Boolean {
+        if (id in images) return true
+        if (!BarDesign.isImageId(id) || images.size >= MAX_IMAGES) return false
+        writeImages(images + id)
+        return true
+    }
+
+    fun removeImage(id: String): Boolean {
+        if (id !in images) return false
+        fun used(style: PromptBarStyle) = "image:$id" in style.design.refs()
+        if (custom?.let(::used) == true || presets.values.any(::used)) return false
+        writeImages(images - id)
+        return true
+    }
+
+    fun forgetMissingImages(missing: Set<String>) {
+        writeImages(images - missing)
+    }
+
+    private fun hasImages(style: PromptBarStyle) = style.design.refs().all {
+        !it.startsWith("image:") || it.removePrefix("image:") in images
+    }
+
+    private fun readStyle(): PromptBarStyle? {
+        val raw = prefs.getString(STYLE, null) ?: return null
+        val source = Versioned.read(raw, 1) { _, _ -> raw } as? String ?: return null
+        return PromptBarStyle.parse(source)
+    }
+
+    private fun readPresets(): Map<String, PromptBarStyle> = buildMap {
+        val array = Versioned.read(prefs.getString(PRESETS, null), 1) as? JSONArray ?: return@buildMap
+        for (i in 0 until array.length()) {
+            if (size >= MAX_PRESETS) break
+            val entry = array.optJSONObject(i) ?: continue
+            val name = (entry.opt("name") as? String)?.trim() ?: continue
+            if (name.length !in 1..MAX_NAME) continue
+            val source = entry.opt("style") as? String ?: continue
+            put(name, PromptBarStyle.parse(source) ?: continue)
+        }
+    }
+
+    private fun writePresets(updated: Map<String, PromptBarStyle>) {
+        val array = JSONArray()
+        for ((name, style) in updated) array.put(JSONObject().put("name", name).put("style", style.source))
+        prefs.edit { putString(PRESETS, Versioned.write(1, array)) }
+        presets = updated
+    }
+
+    private fun readImages(): Set<String> = buildSet {
+        val array = Versioned.read(prefs.getString(IMAGES, null), 1) as? JSONArray ?: return@buildSet
+        for (i in 0 until array.length()) {
+            if (size >= MAX_IMAGES) break
+            val id = array.opt(i) as? String ?: continue
+            if (BarDesign.isImageId(id)) add(id)
+        }
+    }
+
+    private fun writeImages(updated: Set<String>) {
+        prefs.edit { putString(IMAGES, Versioned.write(1, JSONArray(updated))) }
+        images = updated
+    }
+
+    companion object {
+        const val MAX_PRESETS = 20
+        const val MAX_NAME = 36
+        const val MAX_IMAGES = 32
+        private const val VISIBLE = "wr_prompt_bar_visible"
+        private const val STYLE = "wr_prompt_bar_style_v1"
+        private const val PRESETS = "wr_prompt_bar_presets"
+        private const val IMAGES = "wr_prompt_bar_images"
     }
 }
 
 internal class PromptBarStyle private constructor(val source: String, val look: PromptBarLook) {
-    companion object {
-        private val property = Regex(""""([a-zA-Z]+)"\s*:\s*("[#a-zA-Z0-9]+"|0|[1-9][0-9]?)""")
-        private val rgb = Regex(""""#[a-fA-F0-9]{6}"""")
-        private val keys = setOf("background", "color", "muted", "accent", "border", "borderWidth", "radius", "fontSize", "font")
+    val design get() = look.layout
 
-        fun parse(source: String): PromptBarStyle? {
-            if (source.length !in 2..1024) return null
-            val body = source.trim()
-            if (!body.startsWith('{') || !body.endsWith('}')) return null
-            val fields = mutableMapOf<String, String>()
-            for (field in body.substring(1, body.lastIndex).split(',', limit = keys.size + 1)) {
-                val match = property.matchEntire(field.trim()) ?: return null
-                val (key, value) = match.destructured
-                if (key !in keys || fields.put(key, value) != null) return null
-            }
-            if (fields.keys != keys) return null
-            fun color(key: String) = fields.getValue(key).takeIf(rgb::matches)?.let { hexColor(it.trim('"')) }
-            fun number(key: String, range: IntRange) = fields.getValue(key).toIntOrNull()?.takeIf { it in range }
-            val background = color("background") ?: return null
-            val light = background.luminance() + 0.05f
-            fun readable(key: String, minimum: Float) = color(key)?.takeIf {
-                val ink = it.luminance() + 0.05f
-                maxOf(ink, light) >= minimum * minOf(ink, light)
-            }
-            val frame = PromptBarLook.Frame(background, color("border") ?: return null,
-                (number("borderWidth", 0..3) ?: return null).dp, null, (number("radius", 0..32) ?: return null).dp)
-            val font = when (fields["font"]?.trim('"')) {
+    companion object {
+        fun parse(source: String): PromptBarStyle? = BarDesign.parse(source)?.let(::fromDesign)
+
+        fun fromDesign(design: BarDesign): PromptBarStyle? {
+            val snapshot = design.copy(left = design.left.toList(), right = design.right.toList())
+            val source = snapshot.encode().ifEmpty { return null }
+            val font = when (design.font) {
                 "sans" -> FontFamily.SansSerif
                 "mono" -> FontFamily.Monospace
                 "serif" -> FontFamily.Serif
                 else -> return null
             }
-            val look = PromptBarLook(readable("color", 4.5f) ?: return null,
-                readable("muted", 3f) ?: return null, readable("accent", 3f) ?: return null,
-                font, (number("fontSize", 12..22) ?: return null).sp, frame)
-            return PromptBarStyle(keys.joinToString(",", "{", "}") { "\"$it\":${fields.getValue(it)}" }, look)
+            val frame = PromptBarLook.Frame(
+                requireNotNull(hexColor(design.background)), hexColor(design.border),
+                design.borderWidth.dp, null, design.radius.dp,
+            )
+            val look = PromptBarLook(
+                requireNotNull(hexColor(design.color)), requireNotNull(hexColor(design.muted)), requireNotNull(hexColor(design.accent)),
+                font, design.fontSize.sp, frame, layout = snapshot,
+            )
+            return PromptBarStyle(source, look)
         }
     }
 }

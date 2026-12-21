@@ -15,7 +15,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.bar.BarDesign
 import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.widgets.lang.Bool
+import dev.omalauncher.widgets.lang.Num
+import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
@@ -35,6 +39,7 @@ internal class PromptBarLook(
     private val font: FontFamily?,
     private val fontSize: TextUnit?,
     private val frame: Frame?,
+    val layout: BarDesign = DefaultLayout,
 ) {
     class Frame(
         val background: Color,
@@ -50,13 +55,13 @@ internal class PromptBarLook(
     ): TextStyle = Mono.copy(color = color, fontSize = fontSize ?: size).let { if (font == null) it else it.copy(fontFamily = font) }
 
     @Composable
-    fun frame(focused: Boolean): Modifier {
+    fun frame(focused: Boolean, opacity: Float): Modifier {
         val f = frame ?: return Modifier.tile(focused)
         val shape = f.radius?.let { RoundedCornerShape(it) } ?: LauncherStyle.shape()
         val outline = f.border?.takeIf { f.borderWidth > 0.dp }
         return Modifier
             .clip(shape)
-            .background(f.background)
+            .background(f.background.copy(alpha = f.background.alpha * opacity))
             .then(if (outline != null) Modifier.border(f.borderWidth, outline, shape) else Modifier)
             .then(if (f.bevel != null) Modifier.bevel(f.bevel, if (outline != null) f.borderWidth else 0.dp) else Modifier)
     }
@@ -78,6 +83,7 @@ internal class PromptBarLook(
     }
 
     companion object {
+        private val DefaultLayout = BarDesign()
         private val BEVEL = 1.5.dp
 
         fun theme() = PromptBarLook(Palette.foreground, Palette.muted, Palette.accent, null, null, null)
@@ -92,6 +98,14 @@ internal class PromptBarLook(
             val light = color(edges.getOrNull(0))
             val shade = color(edges.getOrNull(1))
             return PromptBarLook(
+                layout = BarDesign(
+                    height = (look["height"] as? Num)?.v?.takeIf { it in 48.0..88.0 }?.toInt() ?: 48,
+                    opacity = (look["opacity"] as? Num)?.v?.takeIf { it in 0.0..100.0 }?.toInt() ?: 100,
+                    agent = (look["agent"] as? Bool)?.v ?: true,
+                    mic = (look["mic"] as? Bool)?.v ?: true,
+                    eta = (look["eta"] as? Bool)?.v ?: true,
+                    animation = (look["animation"] as? Str)?.v?.takeIf { it == "fade" || it == "scale" } ?: "none",
+                ),
                 text = color(look["color"]) ?: Palette.foreground,
                 muted = color(look["muted"]) ?: Palette.muted,
                 accent = color(look["accent"]) ?: Palette.accent,
