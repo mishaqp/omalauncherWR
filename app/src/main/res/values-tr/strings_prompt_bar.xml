@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Arama çubuğu</string>
+    <string name="prompt_bar_apply">Arama çubuğuna uygula</string>
+    <string name="prompt_bar_applied">Stil uygulandı</string>
+    <string name="prompt_bar_ask">Eta ile tasarla</string>
+    <string name="prompt_bar_scope">Ana ekranda ve uygulama menüsünde</string>
+    <string name="prompt_bar_enable">Etkinleştir</string>
+    <string name="prompt_bar_disable">Devre dışı bırak</string>
+    <string name="prompt_bar_restore">Tema ve panel stillerini geri yükle</string>
+    <string name="prompt_bar_invalid">Renk karşıtlığını ve stil ayarlarını kontrol edin</string>
+    <string name="prompt_bar_hidden">Arama çubuğu stil ayarlarında devre dışı bırakılmış</string>
+</resources>

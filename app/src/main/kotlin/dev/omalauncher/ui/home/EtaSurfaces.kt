@@ -89,7 +89,7 @@ private fun EtaAppMenu(apps: AndroidAppCatalog, state: LauncherState, inst: Widg
 }
 
 @Composable
-internal fun EtaBarButton(state: LauncherState, search: Boolean) {
+internal fun EtaBarButton(state: LauncherState, search: Boolean, ink: Color = Palette.foreground) {
     val label = stringResource(R.string.eta_surface_ask)
     Box(Modifier.size(40.dp).testTag(if (search) "eta_surface_search" else "eta_surface_panel")
         .clip(CircleShape).semantics { contentDescription = label }
@@ -97,7 +97,7 @@ internal fun EtaBarButton(state: LauncherState, search: Boolean) {
             state.openEta(if (search) state.query else "")
             if (search) state.query = ""
         }, contentAlignment = Alignment.Center) {
-        EtaMark(EtaIcon.Chat, Palette.foreground, Modifier.size(20.dp))
+        EtaMark(EtaIcon.Chat, ink, Modifier.size(20.dp))
     }
 }
 

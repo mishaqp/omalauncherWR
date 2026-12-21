@@ -178,6 +178,7 @@ fun StyleScreen(
                 )
             }
             store.current?.let { theme -> item { WallpaperSection(runtime, theme, onAgent, onStore = onWallpapers) } }
+            item { PromptBarSection(runtime.promptBar) }
             item { Heading(R.string.style_home_screen) }
             item { Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS) }
             item { IconPackOption(style) }

@@ -53,7 +53,7 @@ import dev.omalauncher.system.AppLanguage
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
-    private val state = LauncherState()
+    private val state = LauncherState { runtime.promptBar.enabled }
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
 
@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
-            KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type
+            KeyEvent.KEYCODE_A -> if (state.promptBarEnabled) state.promptRequest = PromptRequest.Type else return false
             in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> state.requestedPage = keyCode - KeyEvent.KEYCODE_0
             else -> return false
         }

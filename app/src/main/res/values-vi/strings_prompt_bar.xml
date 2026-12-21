@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Thanh tìm kiếm</string>
+    <string name="prompt_bar_apply">Áp dụng cho thanh tìm kiếm</string>
+    <string name="prompt_bar_applied">Đã áp dụng kiểu</string>
+    <string name="prompt_bar_ask">Thiết kế với Eta</string>
+    <string name="prompt_bar_scope">Trên màn hình chính và trong ngăn ứng dụng</string>
+    <string name="prompt_bar_enable">Bật</string>
+    <string name="prompt_bar_disable">Tắt</string>
+    <string name="prompt_bar_restore">Khôi phục kiểu của chủ đề và các bảng</string>
+    <string name="prompt_bar_invalid">Hãy kiểm tra độ tương phản màu và cài đặt kiểu</string>
+    <string name="prompt_bar_hidden">Thanh tìm kiếm đã bị tắt trong phần cài đặt kiểu</string>
+</resources>

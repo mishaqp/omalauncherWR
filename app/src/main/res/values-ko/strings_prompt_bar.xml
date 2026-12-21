@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">검색창</string>
+    <string name="prompt_bar_apply">검색창에 적용</string>
+    <string name="prompt_bar_applied">스타일이 적용되었습니다</string>
+    <string name="prompt_bar_ask">Eta로 꾸미기</string>
+    <string name="prompt_bar_scope">홈 화면 및 앱 서랍에서 표시</string>
+    <string name="prompt_bar_enable">켜기</string>
+    <string name="prompt_bar_disable">끄기</string>
+    <string name="prompt_bar_restore">테마 및 패널 스타일 복원</string>
+    <string name="prompt_bar_invalid">색상 대비와 스타일 설정을 확인하세요</string>
+    <string name="prompt_bar_hidden">스타일 설정에서 검색창이 꺼져 있습니다</string>
+</resources>

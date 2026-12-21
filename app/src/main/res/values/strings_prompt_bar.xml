@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Search bar</string>
+    <string name="prompt_bar_apply">Apply to search bar</string>
+    <string name="prompt_bar_applied">Style applied</string>
+    <string name="prompt_bar_ask">Style with Eta</string>
+    <string name="prompt_bar_scope">On the home screen and in the app drawer</string>
+    <string name="prompt_bar_enable">Enable</string>
+    <string name="prompt_bar_disable">Disable</string>
+    <string name="prompt_bar_restore">Restore theme and panel styles</string>
+    <string name="prompt_bar_invalid">Check the color contrast and style settings</string>
+    <string name="prompt_bar_hidden">The search bar is disabled in Style settings</string>
+</resources>

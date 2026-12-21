@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Vyhledávací pole</string>
+    <string name="prompt_bar_apply">Použít na vyhledávací pole</string>
+    <string name="prompt_bar_applied">Styl použit</string>
+    <string name="prompt_bar_ask">Upravit styl pomocí Eta</string>
+    <string name="prompt_bar_scope">Na domovské obrazovce a v nabídce aplikací</string>
+    <string name="prompt_bar_enable">Zapnout</string>
+    <string name="prompt_bar_disable">Vypnout</string>
+    <string name="prompt_bar_restore">Obnovit styl motivu a panelů</string>
+    <string name="prompt_bar_invalid">Zkontrolujte kontrast barev a nastavení stylu</string>
+    <string name="prompt_bar_hidden">Vyhledávací pole je v nastavení stylu vypnuté</string>
+</resources>

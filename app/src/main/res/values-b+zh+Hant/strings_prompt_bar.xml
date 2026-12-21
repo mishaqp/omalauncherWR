@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">搜尋列</string>
+    <string name="prompt_bar_apply">套用至搜尋列</string>
+    <string name="prompt_bar_applied">已套用樣式</string>
+    <string name="prompt_bar_ask">使用 Eta 設計樣式</string>
+    <string name="prompt_bar_scope">在主畫面和應用程式抽屜中</string>
+    <string name="prompt_bar_enable">啟用</string>
+    <string name="prompt_bar_disable">停用</string>
+    <string name="prompt_bar_restore">還原主題和面板的樣式</string>
+    <string name="prompt_bar_invalid">請檢查色彩對比和樣式設定</string>
+    <string name="prompt_bar_hidden">搜尋列已在樣式設定中停用</string>
+</resources>

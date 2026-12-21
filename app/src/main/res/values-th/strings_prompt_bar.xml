@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">แถบค้นหา</string>
+    <string name="prompt_bar_apply">ใช้กับแถบค้นหา</string>
+    <string name="prompt_bar_applied">ใช้สไตล์แล้ว</string>
+    <string name="prompt_bar_ask">ออกแบบด้วย Eta</string>
+    <string name="prompt_bar_scope">บนหน้าจอหลักและในเมนูแอป</string>
+    <string name="prompt_bar_enable">เปิด</string>
+    <string name="prompt_bar_disable">ปิด</string>
+    <string name="prompt_bar_restore">คืนค่าสไตล์ของธีมและแผง</string>
+    <string name="prompt_bar_invalid">ตรวจสอบความต่างของสีและการตั้งค่าสไตล์</string>
+    <string name="prompt_bar_hidden">แถบค้นหาถูกปิดไว้ในการตั้งค่าสไตล์</string>
+</resources>

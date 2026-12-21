@@ -11,7 +11,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
 
-class LauncherState {
+class LauncherState(private val promptEnabled: () -> Boolean = { true }) {
     val drawer = Animatable(0f)
 
     var onSettings: (SettingsPage, Int) -> Unit = { _, _ -> }
@@ -70,7 +73,19 @@ class LauncherState {
 
     val homeEntry = FocusRequester()
 
-    val stripEntry = FocusRequester()
+    private var stripEntry: FocusRequester? = null
+
+    @Composable
+    internal fun stripFocusRequester(): FocusRequester {
+        val requester = remember { FocusRequester() }
+        DisposableEffect(this, requester) {
+            stripEntry = requester
+            onDispose { if (stripEntry === requester) stripEntry = null }
+        }
+        return requester
+    }
+
+    internal fun focusStrip() = stripEntry?.requestFocus() == true
 
     fun focusHome() = !etaPanelOpen && drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
 
@@ -92,9 +107,27 @@ class LauncherState {
 
     var currentPage by mutableIntStateOf(1)
 
-    var query by mutableStateOf("")
+    internal val promptBarEnabled get() = promptEnabled()
+    private var promptText by mutableStateOf("")
+    private var pendingRequest by mutableStateOf<PromptRequest?>(null)
 
-    var promptRequest by mutableStateOf<PromptRequest?>(null)
+    var query: String
+        get() = if (promptBarEnabled) promptText else ""
+        set(value) { promptText = if (promptBarEnabled) value else "" }
+
+    var promptRequest: PromptRequest?
+        get() = if (promptBarEnabled) pendingRequest else null
+        set(value) { pendingRequest = if (promptBarEnabled) value else null }
+
+    internal suspend fun watchPromptBar() {
+        snapshotFlow { promptBarEnabled }.collect { enabled ->
+            if (!enabled) {
+                promptText = ""
+                pendingRequest = null
+                barHeight = 0
+            }
+        }
+    }
 
     var requestedPage by mutableStateOf<Int?>(null)
 
@@ -107,6 +140,7 @@ class LauncherState {
     @Composable
     fun BindScope() {
         val s = rememberCoroutineScope()
+        LaunchedEffect(this) { watchPromptBar() }
         DisposableEffect(this, s) {
             composeScope = s
             onDispose { if (composeScope === s) composeScope = null }

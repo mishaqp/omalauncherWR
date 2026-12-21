@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Barre de recherche</string>
+    <string name="prompt_bar_apply">Appliquer à la barre de recherche</string>
+    <string name="prompt_bar_applied">Style appliqué</string>
+    <string name="prompt_bar_ask">Personnaliser avec Eta</string>
+    <string name="prompt_bar_scope">Sur l’écran d’accueil et dans le tiroir d’applications</string>
+    <string name="prompt_bar_enable">Activer</string>
+    <string name="prompt_bar_disable">Désactiver</string>
+    <string name="prompt_bar_restore">Rétablir le style du thème et des panneaux</string>
+    <string name="prompt_bar_invalid">Vérifiez le contraste des couleurs et les réglages du style</string>
+    <string name="prompt_bar_hidden">La barre de recherche est désactivée dans les réglages du style</string>
+</resources>

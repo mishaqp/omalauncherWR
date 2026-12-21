@@ -244,6 +244,7 @@ class Runtime(
     private var prepared = false
 
     private val prefs = LauncherData.prefs(context)
+    internal val promptBar = dev.omalauncher.ui.home.PromptBarSettings(prefs)
 
     /** Installs from before Linux was optional count as done. */
     var launcherReady by mutableStateOf(prefs.getBoolean(SETUP_DONE, false) || bootstrap.wanted)

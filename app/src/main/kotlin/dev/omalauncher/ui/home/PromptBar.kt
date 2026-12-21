@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,10 +69,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -188,7 +191,10 @@ internal fun PromptBar(
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
 
-    val look = PromptBarLook.of(drawer())
+    val look = runtime.promptBar.custom?.look ?: PromptBarLook.of(drawer())
+    val actionWidth = with(LocalDensity.current) {
+        (LocalWindowInfo.current.containerSize.width.toDp() * 0.21f).coerceIn(48.dp, 120.dp)
+    }
 
     var agentsOpen by remember { mutableStateOf(false) }
 
@@ -203,6 +209,7 @@ internal fun PromptBar(
         val typed = text
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         speech.start(hold) { heard ->
+            if (!runtime.promptBar.enabled) return@start
             val full = listOf(typed, heard).filter { it.isNotBlank() }.joinToString(" ") { it.trim() }
             if (sendWhenDone && heard.isNotEmpty()) send(full) else state.query = full
         }
@@ -211,7 +218,7 @@ internal fun PromptBar(
     // A press that had to ask Android for the mic first can't still be held.
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) listen(hold = false)
+            if (granted && runtime.promptBar.enabled) listen(hold = false)
         }
 
     fun talk(hold: Boolean) {
@@ -308,9 +315,9 @@ internal fun PromptBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!listening && (if (panelShown) EtaEntry.Search else EtaEntry.Panel) in entries) {
-                    EtaBarButton(state, panelShown)
+                    EtaBarButton(state, panelShown, look.text)
                 }
-                AgentName(runtime, look, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                AgentName(runtime, look, actionWidth, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
                 BasicTextField(
                     value = shown,
@@ -377,10 +384,10 @@ internal fun PromptBar(
                 val enter = hint ?: stringResource(R.string.prompt_enter_ask)
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
-                        Modifier.clickable {
+                        Modifier.widthIn(max = actionWidth).clickable {
                             if (shownDrawer === drawer() && shownDrawer?.enterHint() == hint) submit(explicit = true)
                         }.padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { BasicText(enter, style = look.style(look.accent)) }
+                    ) { BasicText(enter, style = look.style(look.accent), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 if (!panelShown && !focused && !listening && !agentsOpen && text.isEmpty()) EtaPromptCapsule()
                 MicButton(
@@ -525,6 +532,7 @@ internal fun MicIcon(color: Color) {
 private fun AgentName(
     runtime: Runtime,
     look: PromptBarLook,
+    actionWidth: Dp,
     open: Boolean,
     onToggle: () -> Unit,
     onManage: () -> Unit,
@@ -532,11 +540,13 @@ private fun AgentName(
     val agent = runtime.agents.default
     Row(
         Modifier
+            .widthIn(max = actionWidth)
             .clickable { if (agent == null) onManage() else onToggle() }
             .padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = look.style(if (agent == null) look.muted else look.accent))
+        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), Modifier.weight(1f, fill = false),
+            style = look.style(if (agent == null) look.muted else look.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, look.muted, Modifier.padding(start = 4.dp))
     }
 }

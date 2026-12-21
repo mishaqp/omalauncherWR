@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">検索バー</string>
+    <string name="prompt_bar_apply">検索バーに適用</string>
+    <string name="prompt_bar_applied">スタイルを適用しました</string>
+    <string name="prompt_bar_ask">Eta でデザイン</string>
+    <string name="prompt_bar_scope">ホーム画面とアプリ一覧で表示</string>
+    <string name="prompt_bar_enable">有効にする</string>
+    <string name="prompt_bar_disable">無効にする</string>
+    <string name="prompt_bar_restore">テーマとパネルのスタイルに戻す</string>
+    <string name="prompt_bar_invalid">色のコントラストとスタイルの設定を確認してください</string>
+    <string name="prompt_bar_hidden">スタイル設定で検索バーが無効になっています</string>
+</resources>

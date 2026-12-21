@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Zoekbalk</string>
+    <string name="prompt_bar_apply">Toepassen op zoekbalk</string>
+    <string name="prompt_bar_applied">Stijl toegepast</string>
+    <string name="prompt_bar_ask">Vormgeven met Eta</string>
+    <string name="prompt_bar_scope">Op het startscherm en in het appmenu</string>
+    <string name="prompt_bar_enable">Aanzetten</string>
+    <string name="prompt_bar_disable">Uitzetten</string>
+    <string name="prompt_bar_restore">Stijl van thema en panelen herstellen</string>
+    <string name="prompt_bar_invalid">Controleer het kleurcontrast en de stijlinstellingen</string>
+    <string name="prompt_bar_hidden">De zoekbalk is uitgeschakeld in de stijlinstellingen</string>
+</resources>

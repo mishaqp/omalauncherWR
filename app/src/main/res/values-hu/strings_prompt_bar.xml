@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Keresősáv</string>
+    <string name="prompt_bar_apply">Alkalmazás a keresősávra</string>
+    <string name="prompt_bar_applied">Stílus alkalmazva</string>
+    <string name="prompt_bar_ask">Tervezés az Etával</string>
+    <string name="prompt_bar_scope">A kezdőképernyőn és az alkalmazásmenüben</string>
+    <string name="prompt_bar_enable">Bekapcsolás</string>
+    <string name="prompt_bar_disable">Kikapcsolás</string>
+    <string name="prompt_bar_restore">A téma és a panelek stílusának visszaállítása</string>
+    <string name="prompt_bar_invalid">Ellenőrizd a színek kontrasztját és a stílusbeállításokat</string>
+    <string name="prompt_bar_hidden">A keresősáv ki van kapcsolva a stílusbeállításokban</string>
+</resources>

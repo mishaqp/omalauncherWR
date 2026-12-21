@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Barra di ricerca</string>
+    <string name="prompt_bar_apply">Applica alla barra di ricerca</string>
+    <string name="prompt_bar_applied">Stile applicato</string>
+    <string name="prompt_bar_ask">Personalizza con Eta</string>
+    <string name="prompt_bar_scope">Nella schermata iniziale e nel menu delle app</string>
+    <string name="prompt_bar_enable">Attiva</string>
+    <string name="prompt_bar_disable">Disattiva</string>
+    <string name="prompt_bar_restore">Ripristina lo stile del tema e dei pannelli</string>
+    <string name="prompt_bar_invalid">Controlla il contrasto dei colori e le impostazioni dello stile</string>
+    <string name="prompt_bar_hidden">La barra di ricerca è disattivata nelle impostazioni dello stile</string>
+</resources>

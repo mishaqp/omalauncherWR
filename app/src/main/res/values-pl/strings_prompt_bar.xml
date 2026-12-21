@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Pasek wyszukiwania</string>
+    <string name="prompt_bar_apply">Zastosuj do paska wyszukiwania</string>
+    <string name="prompt_bar_applied">Zastosowano styl</string>
+    <string name="prompt_bar_ask">Zaprojektuj z Eta</string>
+    <string name="prompt_bar_scope">Na ekranie głównym i w menu aplikacji</string>
+    <string name="prompt_bar_enable">Włącz</string>
+    <string name="prompt_bar_disable">Wyłącz</string>
+    <string name="prompt_bar_restore">Przywróć styl motywu i paneli</string>
+    <string name="prompt_bar_invalid">Sprawdź kontrast kolorów i ustawienia stylu</string>
+    <string name="prompt_bar_hidden">Pasek wyszukiwania jest wyłączony w ustawieniach stylu</string>
+</resources>

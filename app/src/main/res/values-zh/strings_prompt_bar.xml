@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">搜索栏</string>
+    <string name="prompt_bar_apply">应用到搜索栏</string>
+    <string name="prompt_bar_applied">已应用样式</string>
+    <string name="prompt_bar_ask">用 Eta 设计样式</string>
+    <string name="prompt_bar_scope">在主屏幕和应用抽屉中显示</string>
+    <string name="prompt_bar_enable">启用</string>
+    <string name="prompt_bar_disable">停用</string>
+    <string name="prompt_bar_restore">恢复主题和面板的样式</string>
+    <string name="prompt_bar_invalid">请检查颜色对比度和样式设置</string>
+    <string name="prompt_bar_hidden">搜索栏已在样式设置中停用</string>
+</resources>

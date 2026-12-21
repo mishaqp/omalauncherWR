@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Рядок пошуку</string>
+    <string name="prompt_bar_apply">Застосувати до рядка пошуку</string>
+    <string name="prompt_bar_applied">Стиль застосовано</string>
+    <string name="prompt_bar_ask">Оформити через Eta</string>
+    <string name="prompt_bar_scope">На головному екрані та в меню застосунків</string>
+    <string name="prompt_bar_enable">Увімкнути</string>
+    <string name="prompt_bar_disable">Вимкнути</string>
+    <string name="prompt_bar_restore">Повернути стиль теми й панелей</string>
+    <string name="prompt_bar_invalid">Перевірте контраст кольорів і параметри стилю</string>
+    <string name="prompt_bar_hidden">Рядок пошуку вимкнено в налаштуваннях оформлення</string>
+</resources>

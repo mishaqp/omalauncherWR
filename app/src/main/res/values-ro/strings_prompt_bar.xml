@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Bară de căutare</string>
+    <string name="prompt_bar_apply">Aplică pe bara de căutare</string>
+    <string name="prompt_bar_applied">Stil aplicat</string>
+    <string name="prompt_bar_ask">Personalizează cu Eta</string>
+    <string name="prompt_bar_scope">Pe ecranul principal și în meniul de aplicații</string>
+    <string name="prompt_bar_enable">Activează</string>
+    <string name="prompt_bar_disable">Dezactivează</string>
+    <string name="prompt_bar_restore">Restabilește stilul temei și al panourilor</string>
+    <string name="prompt_bar_invalid">Verifică contrastul culorilor și setările de stil</string>
+    <string name="prompt_bar_hidden">Bara de căutare este dezactivată în setările de stil</string>
+</resources>

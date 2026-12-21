@@ -334,8 +334,15 @@ fun HomeScreen(
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
-    val sideRoom = sideWidth(runtime)
-    val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
+    val strip = if (LauncherStyle.recentApps) stripRoom(runtime, vertical = side != null) else 0.dp
+    val prompt = with(density) {
+        when {
+            !state.promptBarEnabled -> 0
+            side != null -> PromptBarHeight.roundToPx()
+            state.barHeight > 0 -> state.barHeight
+            else -> (PromptBarHeight + HomeGap + EdgeGap).roundToPx()
+        }
+    }
     LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }
     Box(
         modifier
@@ -387,11 +394,11 @@ fun HomeScreen(
         val keepClear =
             with(density) {
                 GridPad(
-                    left = bars.getLeft(density, direction) + if (side == HomeSide.Left) sideRoom.roundToPx() else 0,
+                    left = bars.getLeft(density, direction),
                     top = bars.getTop(density),
-                    right = bars.getRight(density, direction) + if (side == HomeSide.Right) sideRoom.roundToPx() else 0,
-                    bottom = bars.getBottom(density) + if (side != null) 0 else barRoom.roundToPx(),
-                )
+                    right = bars.getRight(density, direction),
+                    bottom = bars.getBottom(density),
+                ).withControls(side, prompt, strip.roundToPx(), HomeGap.roundToPx(), EdgeGap.roundToPx())
             }
         val recognizer = rememberRecognizer()
         val doubleTapChoice = runtime.gestures.doubleTap
@@ -399,7 +406,7 @@ fun HomeScreen(
         LeftToRight {
         HomeGrid(
             pager = pager,
-            keepClear = keepClear,
+            pad = keepClear,
             slots = slots,
             full = ::full,
             itemsOn = engine::itemsOn,
@@ -410,7 +417,7 @@ fun HomeScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     // Compose's focus search passes over the recent apps going Down out of the tiles.
-                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) state.stripEntry.requestFocus() } }
+                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) state.focusStrip() } }
                     .then(
                         if (side == null) {
                             Modifier
@@ -423,7 +430,7 @@ fun HomeScreen(
                                         Key.DirectionRight -> FocusDirection.Right.takeIf { side == HomeSide.Right }
                                         else -> null
                                     } ?: return@onKeyEvent false
-                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || state.stripEntry.requestFocus())
+                                e.type == KeyEventType.KeyDown && (focusManager.moveFocus(direction) || state.focusStrip())
                             }
                         },
                     )
@@ -474,9 +481,7 @@ fun HomeScreen(
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
-            room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
             turned = turned,
-            side = side,
             per = per,
             onLongPressEmpty = { state.homeMenuOpen = true },
             onDoubleTap = doubleTap,

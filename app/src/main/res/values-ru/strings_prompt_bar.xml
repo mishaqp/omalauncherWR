@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Строка поиска</string>
+    <string name="prompt_bar_apply">Применить к строке поиска</string>
+    <string name="prompt_bar_applied">Стиль применён</string>
+    <string name="prompt_bar_ask">Оформить через Eta</string>
+    <string name="prompt_bar_scope">На рабочем столе и в меню приложений</string>
+    <string name="prompt_bar_enable">Включить</string>
+    <string name="prompt_bar_disable">Отключить</string>
+    <string name="prompt_bar_restore">Вернуть стиль темы и панелей</string>
+    <string name="prompt_bar_invalid">Проверьте контраст цветов и параметры стиля</string>
+    <string name="prompt_bar_hidden">Строка поиска отключена в настройках оформления</string>
+</resources>

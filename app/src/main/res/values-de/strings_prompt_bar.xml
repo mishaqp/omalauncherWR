@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Suchleiste</string>
+    <string name="prompt_bar_apply">Auf die Suchleiste anwenden</string>
+    <string name="prompt_bar_applied">Stil angewendet</string>
+    <string name="prompt_bar_ask">Mit Eta gestalten</string>
+    <string name="prompt_bar_scope">Auf dem Startbildschirm und im App-Menü</string>
+    <string name="prompt_bar_enable">Einschalten</string>
+    <string name="prompt_bar_disable">Ausschalten</string>
+    <string name="prompt_bar_restore">Stil von Design und Panels wiederherstellen</string>
+    <string name="prompt_bar_invalid">Prüfe den Farbkontrast und die Stileinstellungen</string>
+    <string name="prompt_bar_hidden">Die Suchleiste ist in den Stileinstellungen ausgeschaltet</string>
+</resources>

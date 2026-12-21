@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">Bilah pencarian</string>
+    <string name="prompt_bar_apply">Terapkan ke bilah pencarian</string>
+    <string name="prompt_bar_applied">Gaya diterapkan</string>
+    <string name="prompt_bar_ask">Atur gaya dengan Eta</string>
+    <string name="prompt_bar_scope">Di layar utama dan menu aplikasi</string>
+    <string name="prompt_bar_enable">Aktifkan</string>
+    <string name="prompt_bar_disable">Nonaktifkan</string>
+    <string name="prompt_bar_restore">Pulihkan gaya tema dan panel</string>
+    <string name="prompt_bar_invalid">Periksa kontras warna dan pengaturan gaya</string>
+    <string name="prompt_bar_hidden">Bilah pencarian dinonaktifkan di pengaturan gaya</string>
+</resources>

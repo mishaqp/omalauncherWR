@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">شريط البحث</string>
+    <string name="prompt_bar_apply">تطبيق على شريط البحث</string>
+    <string name="prompt_bar_applied">تم تطبيق النمط</string>
+    <string name="prompt_bar_ask">تخصيص باستخدام Eta</string>
+    <string name="prompt_bar_scope">على الشاشة الرئيسية وفي درج التطبيقات</string>
+    <string name="prompt_bar_enable">تفعيل</string>
+    <string name="prompt_bar_disable">تعطيل</string>
+    <string name="prompt_bar_restore">استعادة نمط السمة واللوحات</string>
+    <string name="prompt_bar_invalid">تحقّق من تباين الألوان وإعدادات النمط</string>
+    <string name="prompt_bar_hidden">شريط البحث معطّل في إعدادات المظهر</string>
+</resources>

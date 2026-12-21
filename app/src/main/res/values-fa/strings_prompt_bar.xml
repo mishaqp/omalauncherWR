@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompt_bar_title">نوار جستجو</string>
+    <string name="prompt_bar_apply">اعمال روی نوار جستجو</string>
+    <string name="prompt_bar_applied">سبک اعمال شد</string>
+    <string name="prompt_bar_ask">طراحی با Eta</string>
+    <string name="prompt_bar_scope">در صفحهٔ اصلی و فهرست برنامه‌ها</string>
+    <string name="prompt_bar_enable">فعال کردن</string>
+    <string name="prompt_bar_disable">غیرفعال کردن</string>
+    <string name="prompt_bar_restore">بازگرداندن سبک پوسته و پنل‌ها</string>
+    <string name="prompt_bar_invalid">تضاد رنگ‌ها و تنظیمات سبک را بررسی کنید</string>
+    <string name="prompt_bar_hidden">نوار جستجو در تنظیمات سبک غیرفعال است</string>
+</resources>

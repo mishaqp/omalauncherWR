@@ -242,8 +242,10 @@ private fun DesktopScreen(
     val locked = runtime.terminals.locked
     val side = homeSide()
     val railShown = side != null && !panelShown
+    val prompt = state.promptBarEnabled
+    val recents = LauncherStyle.recentApps && !drawerOpen
     val etaMenu = LocalPanelMenuAction provides etaPanelAction(runtime.androidApps, state)
-    if (side != null && railShown && !runtime.terminals.typing) {
+    if (side != null && railShown && (prompt || recents) && !runtime.terminals.typing) {
         CompositionLocalProvider(LocalBackdrop provides backdrop, etaMenu) {
             LeftToRight {
                 SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
@@ -277,30 +279,31 @@ private fun DesktopScreen(
                 drawerKept = true
             }
             if ((panelShown || drawerKept) && drawer != null) {
-                val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
+                val keys = if (panelShown) Modifier.holdsKeys(enters = !prompt, traps = !prompt) else Modifier
                 val hidden = remember(state) { { state.drawer.value <= 0.01f } }
                 CompositionLocalProvider(LocalMenuOpened provides release, etaMenu) {
                     UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
                 }
             }
         }
-        if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
+        if (!railShown && (prompt || recents) && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                 CompositionLocalProvider(LocalBackdrop provides backdrop, etaMenu) {
                     // Compose's focus search doesn't go between the strip and home's tiles.
-                    if (LauncherStyle.recentApps && !drawerOpen) {
+                    if (recents) {
                         RecentStrip(
                             runtime,
                             Modifier
                                 .leavesWith(state)
                                 .homeSwipe(runtime, state, enabled = !locked)
                                 .lockedTaps(locked)
-                                .focusRequester(state.stripEntry)
-                                .focusGroup(),
+                                .focusRequester(state.stripFocusRequester())
+                                .focusGroup()
+                                .padding(bottom = if (prompt) 0.dp else EdgeGap),
                             home = state.homeEntry,
                         )
                     }
-                    PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                    if (prompt) PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }
             }
         }

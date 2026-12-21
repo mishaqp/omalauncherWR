@@ -206,15 +206,6 @@ private const val TYPE_HINGE_ANGLE = 36
 private val TWO_PAGES_MIN_WIDTH = 320.dp
 
 @Composable
-internal fun sideWidth(runtime: Runtime): Dp {
-    val strip = stripRoom(runtime, vertical = true)
-    return with(LocalDensity.current) {
-        val gap = HomeGap.roundToPx()
-        ((if (LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
-    }
-}
-
-@Composable
 internal fun SideRail(
     runtime: Runtime,
     state: LauncherState,
@@ -226,12 +217,13 @@ internal fun SideRail(
         modifier.fillMaxHeight().padding(vertical = EdgeGap),
         horizontalArrangement = if (side == HomeSide.Left) Arrangement.Start else Arrangement.End,
     ) {
-        val alone = !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val prompt = state.promptBarEnabled
+        val alone = prompt && !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
         val strip = @Composable {
             if (LauncherStyle.recentApps) {
                 RecentStrip(
                     runtime,
-                    if (alone) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup(),
+                    if (alone) Modifier else Modifier.focusRequester(state.stripFocusRequester()).focusGroup(),
                     vertical = true,
                     home = state.homeEntry,
                     side = side,
@@ -240,13 +232,17 @@ internal fun SideRail(
         }
         if (side == HomeSide.Left) {
             Spacer(Modifier.width(EdgeGap))
-            PromptRail(runtime, state, side, alone)
-            Spacer(Modifier.width(HomeGap))
+            if (prompt) {
+                PromptRail(runtime, state, side, alone)
+                Spacer(Modifier.width(HomeGap))
+            }
             strip()
         } else {
             strip()
-            Spacer(Modifier.width(HomeGap))
-            PromptRail(runtime, state, side, alone)
+            if (prompt) {
+                Spacer(Modifier.width(HomeGap))
+                PromptRail(runtime, state, side, alone)
+            }
             Spacer(Modifier.width(EdgeGap))
         }
     }
@@ -271,7 +267,7 @@ private fun PromptRail(
     val style = Mono.copy(fontSize = TextSize.Item, color = Palette.muted)
     Column(
         Modifier
-            .then(if (alone) Modifier.focusRequester(state.stripEntry) else Modifier)
+            .then(if (alone) Modifier.focusRequester(state.stripFocusRequester()) else Modifier)
             .width(PromptBarHeight)
             .fillMaxHeight()
             .tile()

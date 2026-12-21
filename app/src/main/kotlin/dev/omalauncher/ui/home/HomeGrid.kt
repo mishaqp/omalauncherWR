@@ -72,14 +72,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import androidx.compose.ui.unit.toOffset
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -190,6 +188,21 @@ internal data class GridPad(
     val bottom: Int,
 )
 
+internal fun GridPad.withControls(side: HomeSide?, prompt: Int, strip: Int, gap: Int, outer: Int): GridPad {
+    val stripRoom = if (strip > 0) strip + gap else 0
+    val controls = when {
+        prompt == 0 -> outer + stripRoom
+        side != null -> outer + prompt + gap + stripRoom
+        else -> prompt + strip + gap
+    }
+    return GridPad(
+        left = left + if (side == HomeSide.Left) controls else outer,
+        top = top + outer,
+        right = right + if (side == HomeSide.Right) controls else outer,
+        bottom = bottom + if (side == null) controls else outer,
+    )
+}
+
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 
 private data class Edges(
@@ -283,7 +296,7 @@ internal fun nearestFirst(
 @Composable
 internal fun HomeGrid(
     pager: PagerState,
-    keepClear: GridPad,
+    pad: GridPad,
     slots: List<List<Int>>,
     full: (Int) -> Boolean,
     itemsOn: (Int) -> List<HomeItem>,
@@ -304,9 +317,7 @@ internal fun HomeGrid(
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
     modifier: Modifier = Modifier,
-    room: Dp = 0.dp,
     turned: Boolean = false,
-    side: HomeSide? = null,
     per: Int = 1,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -334,14 +345,6 @@ internal fun HomeGrid(
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val gap = with(density) { HomeGap.roundToPx() }
-        val outer = with(density) { EdgeGap.roundToPx() }
-        val pad =
-            GridPad(
-                left = keepClear.left + if (side == HomeSide.Left) gap else outer,
-                top = keepClear.top + outer,
-                right = keepClear.right + if (side == HomeSide.Right) gap else outer,
-                bottom = keepClear.bottom + with(density) { room.roundToPx() } + if (side == null) gap else outer,
-            )
         val height = constraints.maxHeight
         val width = constraints.maxWidth / per
         val window = LocalWindowInfo.current.containerSize
