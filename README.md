@@ -1,10 +1,14 @@
 # Omalauncher WR · OML + Eta
 
-The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`cdd59a13`](https://github.com/SimonSchubert/omalauncher/commit/cdd59a136d06ed3935ef4dd6596852a7f01c5351). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
+The development branch tracks [Omalauncher](https://github.com/SimonSchubert/omalauncher) 2.1.0 through [`7ae5f554`](https://github.com/SimonSchubert/omalauncher/commit/7ae5f554eefcd2339e643f8dbbdd9bc03f0ed3f3). [WR builds](https://github.com/mishaqp/omalauncherWR/releases) use a separate package and signing key. The Play link and original gallery below show upstream. [See WR on Android 17](docs/WR66.md).
 
-**WR.77** adds animated wallpapers and optional matching items to the store.
-In Eta, swipe a message toward the center to quote it, edit a sent prompt as a
-new draft, or open a step in the agent’s plan. [Release notes](CHANGELOG.md#210-oml77-versioncode-219)
+**WR.78** brings OWL 35 and lets you turn off the search bar in
+**Settings → Appearance → Search bar**. To customize it, open a design
+request in Eta, describe your preferences, send the draft and review the sample.
+Applying a style takes a tap. Reset it in Appearance to follow themes and panels again.
+
+Eta also saves partial API answers during longer requests and improves recovery
+for interrupted tasks. [Release notes](CHANGELOG.md#210-oml78-versioncode-220)
 
 An Android home screen with the look of [Omarchy](https://omarchy.org), and an
 optional Arch Linux ARM system next to your phone apps. Omalauncher runs the

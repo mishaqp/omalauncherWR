@@ -5,6 +5,29 @@ WR.66 merges [Omalauncher 1.22.0 through c4b3b4aa](https://github.com/SimonSchub
 Git retains both parents. Start with [the upstream architecture](docs/ARCHITECTURE.md)
 for the compositor, widgets, startup and Linux runtime.
 
+## WR.78 search and interrupted replies
+
+Upstream [7ae5f554](https://github.com/SimonSchubert/omalauncher/commit/7ae5f554eefcd2339e643f8dbbdd9bc03f0ed3f3)
+adds OWL 35 panel bar styles. Keep the explicit submit and current selection
+checks in `PromptBar`. A personal `PromptBarSettings` override takes precedence
+over a panel. Resetting it restores upstream styling without rewriting OWL.
+When hidden, remove the input from composition, clear outstanding focus and
+speech requests, and test the app drawer with both values of the recents setting.
+Check portrait, landscape, large type and a hardware keyboard.
+
+`EtaChatActivity.promptBarIntent` seeds a new draft. The complete chat renderer
+offers an explicit Apply action for a validated `oml-bar` block in an answer.
+Styles can only contain bounded numbers, fixed font choices and opaque RGB
+colors. No OWL program, script, file or URL is run to render a sample.
+
+`EtaReplyAutosave` coalesces API text while it changes. `EtaConversationArchive`
+uses a separate encrypted file keyed by conversation and target, with revision
+and recipient checks. Do not copy this UI fragment to the wire history, an
+automatic retry, a tool receipt or diagnostics. A new transcript revision
+supersedes it. Check cancellation, retry within the same revision, stale writes,
+profile changes, process restart, and explicit deletion. Keep existing API
+and CLI approval gates when merging provider changes.
+
 ## WR.77 store, chat and rendering
 
 The second parent of the store merge is [cdd59a13](https://github.com/SimonSchubert/omalauncher/commit/cdd59a136d06ed3935ef4dd6596852a7f01c5351).

@@ -4,6 +4,16 @@ The most important changes in each release. The Play Store notes for a release
 are in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 Dates are when the build was uploaded to Play.
 
+## 2.1.0-oml.78 (versionCode 220)
+
+- Turn the search bar off on home, in the app drawer and on the side rail. Keep swipe-up access to apps and the independent recent-apps strip.
+- Ask Eta for a search bar design. Preview and apply colors, font, outline and corners locally. Reset the override to follow the current theme and OWL panel.
+- Merge OWL 35 from upstream. Inspect panel styles and language requirements in Eta, with clearer editor errors and updated guides.
+- Save the partial text of a streaming API answer every three seconds while it changes. After an interruption, copy the recovered text in the original chat before starting a new turn.
+- Retry more API disconnects before visible output, recognize completed actions across equivalent paths and pause changes on incomplete receipts.
+- Preserve successful team results when one console helper is interrupted. Distinguish Codex transport failures and reply checks in exported diagnostics.
+- Update long streaming previews less often while keeping the first fragment and final text immediate.
+
 ## 2.1.0-oml.77 (versionCode 219)
 
 - Install animated OWL wallpapers from the store and choose where they appear. Select or skip matching components on first install. A selected companion app drawer takes over swipe up.
