@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">分岐</string>
+    <string name="eta_branch76_detail">このメッセージまでの表示テキストだけをコピーします。添付ファイル、権限、操作は元のチャットに残ります。何も送信されません。</string>
+    <string name="eta_branch76_contents">目次</string>
+    <string name="eta_branch76_code">コードを全画面で表示</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">분기</string>
+    <string name="eta_branch76_detail">이 메시지까지 화면에 표시된 텍스트만 복사합니다. 첨부 파일, 권한, 작업은 원래 채팅에 남습니다. 아무것도 전송되지 않습니다.</string>
+    <string name="eta_branch76_contents">목차</string>
+    <string name="eta_branch76_code">코드 전체 화면으로 보기</string>
+</resources>

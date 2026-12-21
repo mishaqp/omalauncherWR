@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">สาขา</string>
+    <string name="eta_branch76_detail">คัดลอกเฉพาะข้อความที่มองเห็นได้จนถึงและรวมข้อความนี้ ไฟล์แนบ สิทธิ์ และการดำเนินการจะยังอยู่ในแชทเดิม ไม่มีการส่งข้อความใด ๆ</string>
+    <string name="eta_branch76_contents">สารบัญ</string>
+    <string name="eta_branch76_code">ดูโค้ดแบบเต็มหน้าจอ</string>
+</resources>

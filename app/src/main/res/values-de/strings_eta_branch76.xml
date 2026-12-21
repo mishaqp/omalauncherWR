@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Abzweigung</string>
+    <string name="eta_branch76_detail">Nur der sichtbare Text bis einschließlich dieser Nachricht wird kopiert. Anhänge, Berechtigungen und Aktionen bleiben im ursprünglichen Chat. Es wird nichts gesendet.</string>
+    <string name="eta_branch76_contents">Inhalt</string>
+    <string name="eta_branch76_code">Code im Vollbild anzeigen</string>
+</resources>

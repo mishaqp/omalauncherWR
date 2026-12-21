@@ -112,13 +112,58 @@ class EtaAnswerSourcesTest {
         assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, original, 1, profile, null) }
         val revision = archive.save(id, original, rows, profileKey = profile).revision!!
         assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, original, 1, profile, null) }
-        assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, revision, 0, profile, null) }
+        assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, revision, rows.size, profile, null) }
         assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, revision, 1, "other", null) }
         assertNull(archive.history(fork).revision)
         archive.branchConversation(id, fork, revision, 1, profile, null)
         assertEquals(profile, archive.history(fork).profileKey)
         assertNull(etaContextWindow(archive.history(fork).messages).brief)
         assertTrue(archive.history(fork).messages.all { it.requestId == null && it.providerMessage == null })
+    }
+
+    @Test fun branchThroughAUserMessageKeepsOnlyPlainVisibleContextAndDoesNotRunIt() {
+        val selected = prompt.copy(text = "Revise", requestId = fork, artifactTurnId = fork, liveClarification = true)
+        val rows = listOf(prompt, call("arch_run", "private"), result(true), log, answer, selected, answer.copy(text = "Later"))
+        val revision = archive.save(id, null, rows, profileKey = profile).revision!!
+        val source = archive.history(id)
+        assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, revision, 1, profile, null) }
+        archive.branchConversation(id, fork, revision, 3, profile, null)
+        val copy = archive.history(fork)
+        assertEquals(listOf(EtaMessage("user", "Question"), answer, EtaMessage("user", "Revise")), copy.messages)
+        assertEquals(profile, copy.profileKey)
+        assertFalse(copy.inFlight)
+        assertNull(copy.retry)
+        assertNull(copy.lastStep)
+        assertEquals(source, archive.history(id))
+        archive.save(fork, copy.revision, copy.messages + EtaMessage("user", "Another message"))
+        assertEquals(source, archive.history(id))
+    }
+
+    @Test fun firstMessageBranchesCanKeepAnExplicitModelChangeWithinTheSameAccount() {
+        val revision = archive.save(id, null, listOf(prompt.copy(text = ""), answer), profileKey = profile).revision!!
+        val other = EtaConfig("other", "test", EtaProviderId.OPENAI).conversationKey
+        val wrongProvider = EtaConfig("one", "test", EtaProviderId.OPENROUTER).conversationKey
+        for (invalid in listOf(other, wrongProvider, null)) {
+            assertThrows(EtaHistoryConflict::class.java) { archive.branchConversation(id, fork, revision, 0, invalid, null) }
+        }
+        val selected = EtaConfig("one", "new", EtaProviderId.OPENAI).conversationKey
+        archive.branchConversation(id, fork, revision, 0, selected, null)
+        assertEquals(listOf(EtaMessage("user", "private.txt")), archive.history(fork).messages)
+        assertEquals(selected, archive.history(fork).profileKey)
+        assertEquals(profile, archive.history(id).profileKey)
+    }
+
+    @Test fun aBranchMustMatchTheReviewedMessageAndKeepsItsOwnTitle() {
+        val revision = archive.save(id, null, listOf(prompt, answer), profileKey = profile).revision!!
+        assertThrows(EtaHistoryConflict::class.java) {
+            archive.branchConversation(id, fork, revision, 1, profile, null, answer.copy(text = "Old reply"))
+        }
+        assertNull(archive.history(fork).revision)
+        val branch = archive.branchConversation(id, fork, revision, 1, profile, null, answer, "Branch · Answer")
+        val child = archive.history(fork)
+        archive.save(fork, branch.revision, child.messages + EtaMessage("user", "Follow-up"))
+        assertEquals("Branch · Answer", archive.conversations().first { it.id == fork }.title)
+        assertEquals("Question", archive.conversations().first { it.id == id }.title)
     }
 
     @Test fun aLegacyArchGrantDoesNotFollowAConversationBranch() {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">分支</string>
+    <string name="eta_branch76_detail">仅复制截至本条消息（含）的可见文本。附件、权限和操作保留在原对话中。不会发送任何内容。</string>
+    <string name="eta_branch76_contents">目录</string>
+    <string name="eta_branch76_code">全屏查看代码</string>
+</resources>

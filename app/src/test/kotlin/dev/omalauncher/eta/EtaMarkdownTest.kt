@@ -62,6 +62,25 @@ class EtaMarkdownTest {
         assertEquals(text, (parseEtaMarkdown(text).single() as EtaMd.Paragraph).body.text)
     }
 
+    @Test fun repeatedHeadingsUseBlockPositionsAndSkipNestedExamples() {
+        val short = parseEtaMarkdown("# Heading\n\nBody")
+        assertTrue(etaAnswerHeadings(short, 15).isEmpty())
+        assertEquals(0, etaAnswerHeadings(short, 1400).single().index)
+        val text = "## **Title**\n\n> # Quoted title\n\n```sh\n# example\n```\n\nTitle\n====="
+        val sections = etaAnswerHeadings(parseEtaMarkdown(text), text.length)
+        assertEquals(listOf(0, 3), sections.map { it.index })
+        assertEquals(listOf("Title", "Title"), sections.map { it.value.body.text })
+    }
+
+    @Test fun longAnswersKeepNavigableHeadingsAndFencedCodeWithoutParsingTheCodeAsHeadings() {
+        val code = "# not an outline item\n    echo done"
+        val text = "# Начало\n\n" + "абв".repeat(12_000) + "\n\n~~~sh\n$code\n~~~\n\n## Итог"
+        val blocks = parseEtaMarkdown(text)
+        assertEquals(listOf("Начало", "Итог"), blocks.filterIsInstance<EtaMd.Heading>().map { it.body.text })
+        assertEquals(EtaMd.Code("sh", code), blocks.filterIsInstance<EtaMd.Code>().single())
+        assertTrue(blocks.filterIsInstance<EtaMd.Paragraph>().single().body.text.contains("абв".repeat(12_000)))
+    }
+
     @Test fun malformedReferenceDestinationsCannotBreakOtherChatRows() {
         val text = "[ссылка][x]\n\n[x]: https://example.org/&#xffffffff;"
         val parsed = parseEtaMarkdown(text)

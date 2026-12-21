@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Elágazás</string>
+    <string name="eta_branch76_detail">Csak az eddig látható szöveg lesz átmásolva, ezzel az üzenettel együtt. A mellékletek, engedélyek és műveletek az eredeti csevegésben maradnak. Semmit sem küldünk el.</string>
+    <string name="eta_branch76_contents">Tartalomjegyzék</string>
+    <string name="eta_branch76_code">Kód megjelenítése teljes képernyőn</string>
+</resources>

@@ -157,7 +157,7 @@ internal class EtaChatModel(
     private var pendingAttachmentUris by mutableStateOf(emptyList<Uri>())
     private var transcript: List<EtaMessage> = emptyList()
     fun taskDraft(turn: String) = etaRepeatDraft(transcript, turn)
-    private var revision: String? = null
+    private var revision by mutableStateOf<String?>(null)
     internal val branchRevision get() = revision
     internal fun sourceHistory() = EtaSourceHistory(transcript)
     private var signingInSession: EtaCodexSession? = null

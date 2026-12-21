@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Ветка</string>
+    <string name="eta_branch76_detail">В новый чат попадёт только видимый текст до этого сообщения включительно. Вложения, права и действия останутся в исходном чате. Ничего не отправится.</string>
+    <string name="eta_branch76_contents">Оглавление</string>
+    <string name="eta_branch76_code">Код на весь экран</string>
+</resources>

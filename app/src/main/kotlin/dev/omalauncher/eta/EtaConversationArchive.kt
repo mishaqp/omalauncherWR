@@ -299,15 +299,19 @@ internal class EtaConversationArchive(
     }
 
     fun branchConversation(
-        id: String, destination: String, revision: String, answer: Int, profile: String?, agent: EtaConsoleAgent?,
+        id: String, destination: String, revision: String, index: Int, profile: String?, agent: EtaConsoleAgent?,
+        reviewed: EtaMessage? = null, title: String? = null,
     ): EtaHistoryCommit = synchronized(lock) {
         val original = history(id)
-        if (original.revision != revision || original.inFlight || original.localCodex?.agent != agent ||
-            original.profileKey != profile || agent == null && (profile?.etaRecipient() == null ||
-                !original.messages.maySendHistoryTo(profile))) throw EtaHistoryConflict()
+        if (original.revision != revision || original.inFlight || original.localCodex?.agent != agent) throw EtaHistoryConflict()
+        if (agent == null) {
+            val recipient = profile.etaRecipient() ?: throw EtaHistoryConflict()
+            if (original.profileKey.etaRecipient() != recipient || !original.messages.maySendHistoryTo(profile)) throw EtaHistoryConflict()
+        } else if (original.profileKey != profile) throw EtaHistoryConflict()
         val visible = etaDisplayHistory(original.messages)
-        if (visible.getOrNull(answer)?.role != "assistant") throw EtaHistoryConflict()
-        val prefix = visible.take(answer + 1).mapNotNull { row ->
+        val selected = visible.getOrNull(index) ?: throw EtaHistoryConflict()
+        if (selected.role !in setOf("assistant", "user") || reviewed != null && selected != reviewed) throw EtaHistoryConflict()
+        val prefix = visible.take(index + 1).mapNotNull { row ->
             if (row.role !in setOf("assistant", "user")) return@mapNotNull null
             val text = row.text.ifBlank { row.attachmentNames.joinToString() }
             text.takeIf(String::isNotBlank)?.let { EtaMessage(row.role, it) }
@@ -318,7 +322,8 @@ internal class EtaConversationArchive(
             val brief = etaPrepareChatBrief(prefix, EtaBriefLabels("Goal", "Summary", "Recent answers", "Attachments"))
             etaApplyContextBrief(prefix, brief)
         }
-        save(destination, null, history, initialWorkspace = original.workspace, profileKey = profile, localCodex = local)
+        save(destination, null, history, initialWorkspace = original.workspace, profileKey = profile, localCodex = local,
+            initialTitle = title)
     }
 
     fun history(id: String): EtaHistorySnapshot = synchronized(lock) {
@@ -541,7 +546,7 @@ internal class EtaConversationArchive(
         localCodex: EtaLocalChat? = null, sentImages: List<EtaAttachment.Image> = emptyList(),
         discardImageSet: String? = null, profileKey: String? = null, retireLocalThread: Boolean = false,
         resetStep: Boolean = false, codexNetworkInterrupted: Boolean = false,
-        completedImageSet: String? = null): EtaHistoryCommit = synchronized(lock) {
+        completedImageSet: String? = null, initialTitle: String? = null): EtaHistoryCommit = synchronized(lock) {
         require(etaConversationIdValid(id) && (messages.isNotEmpty() || references.isNullOrEmpty()))
         require(initialWorkspace == null || EtaWorkspace.valid(initialWorkspace))
         require(profileKey == null || etaProfileKeyValid(profileKey))
@@ -555,7 +560,9 @@ internal class EtaConversationArchive(
         val fresh = if (messages.isEmpty()) null else {
             if (remaining.size >= CONVERSATION_LIMIT) throw EtaHistoryFull()
             val automatic = summary(id, messages, old?.summary?.pinned == true)
-            val named = old?.summary?.takeIf { it.renamed }?.let { automatic.copy(title = it.title, renamed = true) }
+            val title = old?.summary?.takeIf { it.renamed }?.title
+                ?: initialTitle?.takeIf { old == null }?.let(::etaHistoryNameInput)?.takeIf(String::isNotBlank)
+            val named = title?.let { automatic.copy(title = it, renamed = true) }
             Entry(named ?: automatic, UUID.randomUUID().toString(), inFlight,
                 if (old == null) initialWorkspace else old.workspace, old?.reference,
                 if (retireLocalThread) localCodex?.let(::encodeEtaLocalChat) else localChatRecord(old?.localCodex, localCodex),

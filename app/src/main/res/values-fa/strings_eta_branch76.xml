@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">شاخه</string>
+    <string name="eta_branch76_detail">فقط متن قابل مشاهده تا انتهای این پیام کپی می‌شود. پیوست‌ها، مجوزها و اقدامات در گفتگوی اصلی می‌مانند. چیزی ارسال نمی‌شود.</string>
+    <string name="eta_branch76_contents">فهرست</string>
+    <string name="eta_branch76_code">نمایش تمام‌صفحهٔ کد</string>
+</resources>

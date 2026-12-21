@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Ramură</string>
+    <string name="eta_branch76_detail">Se copiază doar textul vizibil până la acest mesaj inclusiv. Atașamentele, permisiunile și acțiunile rămân în conversația inițială. Nu se trimite nimic.</string>
+    <string name="eta_branch76_contents">Cuprins</string>
+    <string name="eta_branch76_code">Afișează codul pe tot ecranul</string>
+</resources>

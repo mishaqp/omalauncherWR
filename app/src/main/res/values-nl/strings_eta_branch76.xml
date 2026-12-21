@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Aftakking</string>
+    <string name="eta_branch76_detail">Alleen de zichtbare tekst tot en met dit bericht wordt gekopieerd. Bijlagen, machtigingen en acties blijven in de oorspronkelijke chat. Er wordt niets verzonden.</string>
+    <string name="eta_branch76_contents">Inhoudsopgave</string>
+    <string name="eta_branch76_code">Code op volledig scherm bekijken</string>
+</resources>

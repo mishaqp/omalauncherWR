@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Ramo</string>
+    <string name="eta_branch76_detail">Viene copiato solo il testo visibile fino a questo messaggio incluso. Gli allegati, le autorizzazioni e le azioni restano nella chat originale. Non viene inviato nulla.</string>
+    <string name="eta_branch76_contents">Indice</string>
+    <string name="eta_branch76_code">Visualizza il codice a schermo intero</string>
+</resources>

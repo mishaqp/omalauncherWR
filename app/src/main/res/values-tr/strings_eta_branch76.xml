@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Dal</string>
+    <string name="eta_branch76_detail">Bu mesaj dahil yalnızca görünen metin kopyalanır. Ekler, izinler ve işlemler asıl sohbette kalır. Hiçbir şey gönderilmez.</string>
+    <string name="eta_branch76_contents">İçindekiler</string>
+    <string name="eta_branch76_code">Kodu tam ekranda görüntüle</string>
+</resources>

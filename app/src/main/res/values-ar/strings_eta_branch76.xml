@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">فرع</string>
+    <string name="eta_branch76_detail">يُنسخ النص الظاهر فقط حتى هذه الرسالة بما فيها. تبقى المرفقات والأذونات والإجراءات في المحادثة الأصلية. لن يُرسل شيء.</string>
+    <string name="eta_branch76_contents">المحتويات</string>
+    <string name="eta_branch76_code">عرض الشفرة بملء الشاشة</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Větev</string>
+    <string name="eta_branch76_detail">Zkopíruje se pouze viditelný text až po tuto zprávu včetně. Přílohy, oprávnění a akce zůstanou v původním chatu. Nic se neodešle.</string>
+    <string name="eta_branch76_contents">Obsah</string>
+    <string name="eta_branch76_code">Zobrazit kód na celé obrazovce</string>
+</resources>

@@ -10,15 +10,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -40,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,7 +69,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import dev.omalauncher.R
+import dev.omalauncher.ui.LeftToRight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -75,7 +87,7 @@ private val etaDefaultMarkdownStyle = TextStyle(fontSize = ETA_MESSAGE_TEXT_SP.s
 @Composable
 internal fun EtaMarkdown(
     text: String, modifier: Modifier = Modifier, bodyStyle: TextStyle = etaDefaultMarkdownStyle,
-    evidence: List<EtaAnswerSource>? = null,
+    evidence: List<EtaAnswerSource>? = null, onHeading: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val latest by rememberUpdatedState(text)
     val parsed by produceState("" to emptyList<EtaMd>()) {
@@ -87,25 +99,59 @@ internal fun EtaMarkdown(
             delay(if (source.length < 4096) 40L else 85L)
         }
     }
+    val headings = remember(parsed, onHeading != null) {
+        if (onHeading == null) emptyList() else etaAnswerHeadings(parsed.second, parsed.first.length)
+    }
+    val showOutline = headings.isNotEmpty() && parsed.first == text
+    val anchors = remember(headings) { mutableMapOf<Int, LayoutCoordinates>() }
+    var outline by remember(headings) { mutableStateOf(false) }
+    if (showOutline) {
+        val title = stringResource(R.string.eta_branch76_contents)
+        EtaPill(title + " · " + headings.size, icon = EtaIcon.Menu,
+            modifier = Modifier.padding(bottom = 6.dp).testTag("eta_answer_outline")) { outline = true }
+        if (outline) EtaMobileSheet(title, { outline = false }, secure = true) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+                itemsIndexed(headings, key = { _, section -> section.index }) { number, section ->
+                    Row(Modifier.fillMaxWidth().clip(EtaShapes.row).testTag("eta_answer_section_$number")
+                        .clickable(role = Role.Button) {
+                            anchors[section.index]?.let { onHeading?.invoke(it) }
+                            outline = false
+                        }.heightIn(min = 48.dp).padding(start = (10 + 9 * (section.value.level - 1)).dp,
+                            end = 10.dp, top = 7.dp, bottom = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        EtaText((number + 1).toString(), size = 13, color = etaUi.secondary)
+                        EtaText(section.value.body.text, Modifier.weight(1f), strong = section.value.level < 3, maxLines = 3)
+                    }
+                }
+            }
+        }
+    }
     SelectionContainer(modifier) {
         if (parsed.first.isNotEmpty() && text.startsWith(parsed.first)) {
-            MdBlocks(parsed.second, bodyStyle)
+            MdBlocks(parsed.second, bodyStyle, anchors = anchors.takeIf { showOutline })
         } else {
             BasicText(text, style = bodyStyle.copy(color = etaUi.text))
         }
+    }
+    if (showOutline && text.length >= 1200) {
+        EtaPill(stringResource(R.string.eta_branch76_contents), icon = EtaIcon.Menu,
+            modifier = Modifier.padding(top = 6.dp).testTag("eta_answer_outline_bottom")) { outline = true }
     }
     if (evidence != null && parsed.first == text) EtaAnswerReferences(evidence, parsed.second)
 }
 
 @Composable
-private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifier = Modifier) {
+private fun MdBlocks(blocks: List<EtaMd>, bodyStyle: TextStyle, modifier: Modifier = Modifier,
+    anchors: MutableMap<Int, LayoutCoordinates>? = null) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        for (block in blocks) {
+        for ((index, block) in blocks.withIndex()) {
             when (block) {
                 is EtaMd.Paragraph -> MdText(block.body, style = bodyStyle)
                 is EtaMd.Heading -> {
                     val size = when (block.level) { 1 -> 21; 2 -> 19; 3 -> 17; else -> 16 }
-                    MdText(block.body, Modifier.padding(top = 4.dp).semantics { heading() },
+                    val target = if (anchors == null) Modifier else Modifier.onPlaced { anchors[index] = it }
+                    MdText(block.body, target.padding(top = 4.dp).semantics { heading() },
                         style = TextStyle(fontSize = size.sp, lineHeight = (size + 6).sp), bold = true)
                 }
                 is EtaMd.Items -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -187,29 +233,30 @@ private fun MdCode(block: EtaMd.Code) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().testTag("eta_md_code").clip(shape).background(colors.surface)
-        .border(.5.dp, colors.outline.copy(alpha = .8f), shape)) {
+    var expanded by remember(block) { mutableStateOf(false) }
+    @Composable
+    fun Toolbar(fullscreen: Boolean, wrapped: Boolean, setWrap: (Boolean) -> Unit) {
         DisableSelection {
             BoxWithConstraints(Modifier.fillMaxWidth().background(colors.raised.copy(alpha = .65f))) {
-                val compact = maxWidth.value < 260f * LocalDensity.current.fontScale
+                val compact = maxWidth.value < 310f * LocalDensity.current.fontScale
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     if (block.language.isEmpty()) Spacer(Modifier.weight(1f))
                     else EtaText(block.language, Modifier.weight(1f).padding(start = 8.dp), color = colors.secondary,
                         size = 12, maxLines = 1)
                     if (!longLine) Row(
-                        Modifier.testTag("eta_md_wrap").clip(RoundedCornerShape(9.dp))
+                        Modifier.testTag(if (fullscreen) "eta_code_wrap" else "eta_md_wrap").clip(RoundedCornerShape(9.dp))
                             .semantics { if (compact) contentDescription = wrap }
-                            .toggleable(wrapsLines, role = Role.Checkbox) { wrapsLines = it }
+                            .toggleable(wrapped, role = Role.Checkbox) { setWrap(it) }
                             .heightIn(min = 42.dp).padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (wrapsLines) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(13.dp))
-                        if (!compact || !wrapsLines) EtaText(if (compact) "↩" else wrap, size = if (compact) 18 else 12,
-                            color = if (wrapsLines) colors.accent else colors.secondary, maxLines = 1)
+                        if (wrapped) EtaMark(EtaIcon.Check, colors.accent, Modifier.size(13.dp))
+                        if (!compact || !wrapped) EtaText(if (compact) "↩" else wrap, size = if (compact) 18 else 12,
+                            color = if (wrapped) colors.accent else colors.secondary, maxLines = 1)
                     }
-                    Box(Modifier.size(42.dp).testTag("eta_md_copy").clip(RoundedCornerShape(9.dp))
+                    Box(Modifier.size(42.dp).testTag(if (fullscreen) "eta_code_copy" else "eta_md_copy").clip(RoundedCornerShape(9.dp))
                         .semantics { contentDescription = copy }
                         .clickable(role = Role.Button, onClickLabel = copy) {
                             context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
@@ -219,14 +266,40 @@ private fun MdCode(block: EtaMd.Code) {
                         }, contentAlignment = Alignment.Center) {
                         EtaMark(if (copied) EtaIcon.Check else EtaIcon.Copy, colors.text, Modifier.size(16.dp))
                     }
+                    val action = stringResource(if (fullscreen) R.string.eta_ws_dismiss else R.string.eta_branch76_code)
+                    Box(Modifier.size(44.dp).testTag(if (fullscreen) "eta_code_close" else "eta_md_fullscreen")
+                        .clip(RoundedCornerShape(9.dp)).semantics { contentDescription = action }
+                        .clickable(role = Role.Button) { expanded = !fullscreen }, contentAlignment = Alignment.Center) {
+                        EtaMark(if (fullscreen) EtaIcon.Close else EtaIcon.Fullscreen, colors.text, Modifier.size(18.dp))
+                    }
                 }
             }
         }
+    }
+    Column(Modifier.fillMaxWidth().testTag("eta_md_code").clip(shape).background(colors.surface)
+        .border(.5.dp, colors.outline.copy(alpha = .8f), shape)) {
+        Toolbar(false, wrapsLines) { wrapsLines = it }
         Spacer(Modifier.fillMaxWidth().height(.5.dp).background(colors.outline))
         val overflow = if (wrapsLines || longLine) Modifier else Modifier.horizontalScroll(scroll)
         BasicText(syntax, Modifier.fillMaxWidth().then(overflow).padding(12.dp),
             softWrap = wrapsLines || longLine, style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp,
                 lineHeight = 19.sp, color = colors.text))
+    }
+    if (expanded) Dialog(onDismissRequest = { expanded = false },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+            securePolicy = SecureFlagPolicy.SecureOn)) {
+        var wrapCode by rememberSaveable { mutableStateOf(wrapsLines || longLine) }
+        Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().testTag("eta_code_viewer")) {
+            Toolbar(true, wrapCode) { wrapCode = it }
+            LeftToRight {
+                val overflow = if (wrapCode) Modifier else Modifier.horizontalScroll(rememberScrollState())
+                SelectionContainer(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    BasicText(syntax, Modifier.fillMaxWidth().then(overflow).padding(16.dp),
+                        softWrap = wrapCode, style = TextStyle(fontFamily = FontFamily.Monospace,
+                            fontSize = 15.sp, lineHeight = 22.sp, color = colors.text))
+                }
+            }
+        }
     }
 }
 

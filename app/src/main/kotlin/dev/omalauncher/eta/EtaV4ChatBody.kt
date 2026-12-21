@@ -60,6 +60,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -73,6 +76,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
 import dev.omalauncher.ui.LeftToRight
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -262,12 +266,30 @@ internal fun EtaAgentChatBody(
                             followBottom = true
                         }
                     })
-                    Column(Modifier.fillMaxWidth().then(mark).animateItem(
+                    var rowLayout by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    val anchor = if (message.role == "assistant") Modifier.onPlaced { rowLayout = it } else Modifier
+                    Column(Modifier.fillMaxWidth().then(mark).then(anchor).animateItem(
                         fadeInSpec = tween(130), placementSpec = null, fadeOutSpec = null)) {
                         @Composable
                         fun Message() {
                             EtaTimelineMessage(message, images, files = chatFiles[message.artifactTurnId].orEmpty(),
                                 evidence = evidence[index].orEmpty().takeIf { message.role == "assistant" },
+                                onHeading = { heading ->
+                                    val parent = rowLayout
+                                    val target = rows.indexOf(row)
+                                    if (target >= 0 && parent?.isAttached == true && heading.isAttached) {
+                                        val offset = parent.localPositionOf(heading, Offset.Zero).y.roundToInt().coerceAtLeast(0)
+                                        followBottom = false
+                                        searchHighlight = null
+                                        quoteHighlight = null
+                                        scope.launch { state.scrollToItem(target, offset) }
+                                    }
+                                },
+                                userMenu = if (message.role == "user" && model.branchRevision != null &&
+                                    model.configured && model.canChooseOptions && !model.profileMissing &&
+                                    !model.hasInterruptedRun && !model.readFailed) ({
+                                    EtaAnswerActions(visibleMessages, index, model, null, null, onSelectConversation)
+                                }) else null,
                                 onRead = { reading = it },
                                 onReattach = (model::reattachImage).takeIf { canEditImages },
                                 onCrop = (model::addImageCrop).takeIf { canEditImages },
@@ -372,7 +394,9 @@ private fun EtaAnswerActions(
     history: List<EtaMessage>, index: Int, model: EtaChatModel, record: EtaTaskRecord?, metrics: (() -> Unit)?,
     onSelectConversation: (String) -> Unit,
 ) {
-    val text = history[index].text
+    val message = history[index]
+    val user = message.role == "user"
+    val text = message.text.ifBlank { message.attachmentNames.joinToString() }
     val canChoose = model.canChooseOptions && !model.profileMissing && !model.hasInterruptedRun && !model.readFailed
     var action by remember(model.sessionId, index, text) { mutableStateOf<EtaAnswerAction?>(null) }
     action?.let { EtaAnswerSheet(it, model, history, index, onSelectConversation) { action = null } }
@@ -384,30 +408,36 @@ private fun EtaAnswerActions(
     if (copied) LaunchedEffect(Unit) { delay(1200); copied = false }
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         val copy = stringResource(R.string.files_copy)
-        EtaAnswerButton(if (copied) EtaIcon.Check else EtaIcon.Copy, copy, "eta_answer_copy") {
+        fun copyText() {
             context.getSystemService(ClipboardManager::class.java)?.let { clipboard ->
                 clipboard.setPrimaryClip(ClipData.newPlainText(copy, text))
                 copied = true
             }
         }
+        if (!user) EtaAnswerButton(if (copied) EtaIcon.Check else EtaIcon.Copy, copy, "eta_answer_copy", ::copyText)
         val repeat = record?.takeIf { it.repeatable && it.outcome == EtaRunOutcome.Completed &&
             model.canChooseOptions && !model.hasInterruptedRun && !redrafting }
         if (canChoose || repeat != null || metrics != null) {
             var menu by remember(record, text) { mutableStateOf(false) }
             Box {
-                EtaAnswerButton(EtaIcon.More, stringResource(R.string.eta_chat_more), "eta_answer_more") { menu = true }
+                EtaAnswerButton(if (user && copied) EtaIcon.Check else EtaIcon.More, stringResource(R.string.eta_chat_more),
+                    if (user) "eta_user_more" else "eta_answer_more") { menu = true }
                 if (menu) Popup(Alignment.TopStart, onDismissRequest = { menu = false },
                     properties = PopupProperties(focusable = true)) {
                     val shape = RoundedCornerShape(18.dp)
                     Column(Modifier.width(232.dp).heightIn(max = 186.dp).clip(shape).background(etaUi.raised)
                         .border(.5.dp, etaUi.outline, shape).verticalScroll(rememberScrollState()).padding(5.dp)) {
                         if (canChoose && model.branchRevision != null && model.configured) {
-                            EtaChatMoreRow(R.string.eta_source_branch, EtaIcon.NewChat, tag = "eta_answer_branch") {
+                            EtaChatMoreRow(R.string.eta_source_branch, EtaIcon.NewChat,
+                                tag = if (user) "eta_user_branch" else "eta_answer_branch") {
                                 menu = false
                                 action = EtaAnswerAction.Branch
                             }
                         }
-                        if (canChoose) EtaChatMoreRow(R.string.eta_project_memory, EtaIcon.Star, tag = "eta_answer_memory") {
+                        if (user) EtaChatMoreRow(R.string.files_copy, EtaIcon.Copy, tag = "eta_user_copy") {
+                            menu = false
+                            copyText()
+                        } else if (canChoose) EtaChatMoreRow(R.string.eta_project_memory, EtaIcon.Star, tag = "eta_answer_memory") {
                             menu = false
                             action = EtaAnswerAction.Memory
                         }
@@ -594,6 +624,8 @@ private fun EtaTimelineMessage(
     onRead: ((EtaArtifact) -> Unit)? = null,
     compactSize: Int? = null,
     evidence: List<EtaAnswerSource>? = null,
+    userMenu: (@Composable () -> Unit)? = null,
+    onHeading: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val colors = etaUi
     val quoteGesture = if (onQuote == null) Modifier else Modifier.etaQuoteLongPress(onQuote)
@@ -601,11 +633,14 @@ private fun EtaTimelineMessage(
         var open by rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth().animateContentSize(tween(150))) {
             val tap = if (compactSize == null) Modifier.clickable(role = Role.Button) { open = !open } else Modifier
-            Row(Modifier.clip(EtaShapes.row).then(tap).heightIn(min = 40.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EtaMark(EtaIcon.NewChat, colors.secondary, Modifier.size(15.dp))
-                EtaText(stringResource(R.string.eta_control_revised), size = 13, color = colors.secondary)
-                if (compactSize == null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (open) 180f else 0f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                userMenu?.invoke()
+                Row(Modifier.clip(EtaShapes.row).then(tap).heightIn(min = 40.dp).padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    EtaMark(EtaIcon.NewChat, colors.secondary, Modifier.size(15.dp))
+                    EtaText(stringResource(R.string.eta_control_revised), size = 13, color = colors.secondary)
+                    if (compactSize == null) EtaMark(EtaIcon.Chevron, colors.secondary, Modifier.size(13.dp).rotate(if (open) 180f else 0f))
+                }
             }
             if (open) SelectionContainer { EtaText(message.text, quoteGesture.padding(8.dp), size = 14) }
         }
@@ -614,24 +649,28 @@ private fun EtaTimelineMessage(
     if (message.role == "user") {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             val shape = RoundedCornerShape(if (compactSize == null) 17.dp else 14.dp)
-            Column(
-                Modifier.widthIn(max = minOf(maxWidth * (if (compactSize == null) .80f else .93f), 520.dp)).then(quoteGesture).background(colors.bubble, shape)
-                    .padding(horizontal = if (compactSize == null) 14.dp else 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                message.quote?.let { EtaQuoteExcerpt(it, onJump = onJumpToQuote) }
-                if (message.text.isNotBlank()) SelectionContainer {
-                    val size = compactSize ?: 15
-                    BasicText(message.text, style = TextStyle(fontSize = size.sp, lineHeight = (size + 5).sp, color = colors.text))
-                }
-                if (message.attachmentNames.isNotEmpty()) {
-                    EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark,
-                        files, onRead)
+            val bubbleWidth = minOf(maxWidth * (if (compactSize == null) .80f else .93f), 520.dp)
+            Row(verticalAlignment = Alignment.Bottom) {
+                userMenu?.invoke()
+                Column(
+                    Modifier.widthIn(max = bubbleWidth).then(quoteGesture).background(colors.bubble, shape)
+                        .padding(horizontal = if (compactSize == null) 14.dp else 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    message.quote?.let { EtaQuoteExcerpt(it, onJump = onJumpToQuote) }
+                    if (message.text.isNotBlank()) SelectionContainer {
+                        val size = compactSize ?: 15
+                        BasicText(message.text, style = TextStyle(fontSize = size.sp, lineHeight = (size + 5).sp, color = colors.text))
+                    }
+                    if (message.attachmentNames.isNotEmpty()) {
+                        EtaSentAttachments(message.attachmentNames, images, message.imageAttachmentNames, onReattach, onCrop, onMark,
+                            files, onRead)
+                    }
                 }
             }
         }
     } else {
-        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence,
+        EtaMarkdown(message.text, quoteGesture.fillMaxWidth(), evidence = evidence, onHeading = onHeading,
             bodyStyle = if (compactSize == null) owlAnswerText else owlAnswerText.copy(fontSize = compactSize.sp, lineHeight = (compactSize + 6).sp))
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Odgałęzienie</string>
+    <string name="eta_branch76_detail">Skopiowany zostanie tylko widoczny tekst do tej wiadomości włącznie. Załączniki, uprawnienia i działania pozostaną w pierwotnym czacie. Nic nie zostanie wysłane.</string>
+    <string name="eta_branch76_contents">Spis treści</string>
+    <string name="eta_branch76_code">Pokaż kod na pełnym ekranie</string>
+</resources>

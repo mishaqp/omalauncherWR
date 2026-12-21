@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Гілка</string>
+    <string name="eta_branch76_detail">Буде скопійовано лише видимий текст до цього повідомлення включно. Вкладення, дозволи й дії залишаться у вихідному чаті. Нічого не надсилатиметься.</string>
+    <string name="eta_branch76_contents">Зміст</string>
+    <string name="eta_branch76_code">Код на весь екран</string>
+</resources>

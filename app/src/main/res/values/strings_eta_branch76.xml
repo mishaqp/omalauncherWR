@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Branch</string>
+    <string name="eta_branch76_detail">Only the visible text through this message is copied. Attachments, permissions and actions stay in the original chat. Nothing is sent.</string>
+    <string name="eta_branch76_contents">Contents</string>
+    <string name="eta_branch76_code">View code full screen</string>
+</resources>

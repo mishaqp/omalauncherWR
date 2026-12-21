@@ -38,6 +38,14 @@ internal sealed interface EtaMd {
 }
 
 private class TooComplex : RuntimeException()
+
+internal fun etaAnswerHeadings(blocks: List<EtaMd>, length: Int): List<IndexedValue<EtaMd.Heading>> {
+    val sections = blocks.mapIndexedNotNull { index, block ->
+        if (block is EtaMd.Heading && block.body.text.isNotBlank()) IndexedValue(index, block) else null
+    }
+    return if (sections.size >= 2 || length >= 1200) sections else emptyList()
+}
+
 private val headings = listOf(E.ATX_1, E.ATX_2, E.ATX_3, E.ATX_4, E.ATX_5, E.ATX_6)
 private val escapedOrEntity = Regex("""\\([!-/:-@\[-`{-~])|&(#(?:[xX][0-9a-fA-F]{1,8}|[0-9]{1,8})|[A-Za-z][A-Za-z0-9]{1,31});""")
 
@@ -52,17 +60,53 @@ private fun markdownText(value: String): String = escapedOrEntity.replace(value)
     if (code != null && code in 1..0x10ffff && code !in 0xd800..0xdfff) String(Character.toChars(code)) else match.value
 }
 
-private fun longFence(text: String): EtaMd.Code? {
-    if (text.length > 96_000 || !text.startsWith("```")) return null
-    val newline = text.indexOf('\n')
-    if (newline !in 3..48) return null
-    val prefix = text.substring(3, newline).trim()
-    if (prefix.any { !it.isLetterOrDigit() && it !in "_-.+#" }) return null
-    val end = text.indexOf("\n```", newline)
-    if (end <= newline || end + 4 != text.trimEnd().length) return null
-    val body = text.substring(newline + 1, end).removeSuffix("\r").replace("\r\n", "\n")
-    if (body.count { it == '\n' } > 1600) return null
-    return EtaMd.Code(prefix, body)
+private fun longAnswerBlocks(text: String, checkCancelled: () -> Unit): List<EtaMd>? {
+    if (text.length > 96_000) return null
+    val source = text.replace("\r\n", "\n").replace('\r', '\n')
+    if (source.count { it == '\n' } > 1603) return null
+    val blocks = mutableListOf<EtaMd>()
+    var start = 0
+    var fence = ""
+    var language = ""
+    fun paragraph(end: Int) {
+        val content = source.substring(start, end).trim('\n')
+        if (content.isNotBlank()) blocks.add(EtaMd.Paragraph(EtaRich(content)))
+    }
+    var cursor = 0
+    for (line in source.lineSequence()) {
+        checkCancelled()
+        if (blocks.size >= 238) return null
+        val next = (cursor + line.length + 1).coerceAtMost(source.length)
+        val token = line.trimStart(' ')
+        if (line.length - token.length <= 3) {
+            if (fence.isNotEmpty()) {
+                if (token.startsWith(fence) && token.trimEnd().all { it == fence[0] }) {
+                    blocks.add(EtaMd.Code(language, source.substring(start, cursor).removeSuffix("\n")))
+                    fence = ""
+                    start = next
+                }
+            } else if (token.startsWith("```") || token.startsWith("~~~")) {
+                paragraph(cursor)
+                fence = token.takeWhile { it == token[0] }
+                language = token.drop(fence.length).trimStart().takeWhile { it.isLetterOrDigit() || it in "_-.+#" }.take(48)
+                start = next
+            } else if (token.startsWith('#')) {
+                val level = token.takeWhile { it == '#' }.length
+                if (level in 1..6 && token.getOrNull(level)?.isWhitespace() == true) {
+                    val title = token.drop(level).trim()
+                    if (title.isNotEmpty()) {
+                        paragraph(cursor)
+                        blocks.add(EtaMd.Heading(level, EtaRich(title)))
+                        start = next
+                    }
+                }
+            }
+        }
+        cursor = next
+    }
+    if (fence.isNotEmpty() || blocks.isEmpty()) return null
+    paragraph(source.length)
+    return blocks
 }
 
 internal fun parseEtaMarkdown(text: String, checkCancelled: () -> Unit = {}): List<EtaMd> {
@@ -70,7 +114,7 @@ internal fun parseEtaMarkdown(text: String, checkCancelled: () -> Unit = {}): Li
     val plain = listOf(EtaMd.Paragraph(EtaRich(text)))
     if (text.length > 32_000 || text.count { it == '\n' } > 512) {
         checkCancelled()
-        return longFence(text)?.let { listOf(it) } ?: plain
+        return longAnswerBlocks(text, checkCancelled) ?: plain
     }
     val source = text.replace("\r\n", "\n").replace('\r', '\n')
     return try {
@@ -80,6 +124,8 @@ internal fun parseEtaMarkdown(text: String, checkCancelled: () -> Unit = {}): Li
         EtaDocument(source, links).blocks(root, 0)
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: TooComplex) {
+        longAnswerBlocks(text, checkCancelled) ?: plain
     } catch (_: RuntimeException) {
         plain
     } catch (_: StackOverflowError) {

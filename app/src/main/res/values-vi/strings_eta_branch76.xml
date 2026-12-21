@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Nhánh</string>
+    <string name="eta_branch76_detail">Chỉ sao chép văn bản hiển thị đến hết tin nhắn này. Tệp đính kèm, quyền và thao tác vẫn ở trong cuộc trò chuyện gốc. Không gửi nội dung nào.</string>
+    <string name="eta_branch76_contents">Mục lục</string>
+    <string name="eta_branch76_code">Xem mã toàn màn hình</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Ramificação</string>
+    <string name="eta_branch76_detail">Só o texto visível até esta mensagem, inclusive, será copiado. Os anexos, as permissões e as ações ficam na conversa original. Nada será enviado.</string>
+    <string name="eta_branch76_contents">Índice</string>
+    <string name="eta_branch76_code">Ver código em tela cheia</string>
+</resources>

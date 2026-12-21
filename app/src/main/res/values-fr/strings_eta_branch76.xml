@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eta_branch76_name">Branche</string>
+    <string name="eta_branch76_detail">Seul le texte visible jusqu’à ce message inclus est copié. Les pièces jointes, les autorisations et les actions restent dans la discussion originale. Rien n’est envoyé.</string>
+    <string name="eta_branch76_contents">Sommaire</string>
+    <string name="eta_branch76_code">Afficher le code en plein écran</string>
+</resources>
