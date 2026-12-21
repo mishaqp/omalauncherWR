@@ -37,7 +37,8 @@ internal sealed interface ConsoleInput {
 }
 
 private const val CONSOLE_FRAME_LIMIT = 2 * 1024 * 1024
-private const val EXIT_GRACE_MS = 250L
+private const val PIPE_DRAIN_MS = 250L
+private const val PROCESS_EXIT_MS = 1_000L
 private const val ERROR_LIMIT = 4096
 
 internal class ConsolePipes(private val process: Process) {
@@ -69,7 +70,7 @@ internal class ConsolePipes(private val process: Process) {
             val data = ByteArray(16384)
             try {
                 val stream = process.inputStream
-                var drainNanos = TimeUnit.MILLISECONDS.toNanos(EXIT_GRACE_MS)
+                var drainNanos = TimeUnit.MILLISECONDS.toNanos(PIPE_DRAIN_MS)
                 while (isActive && drainNanos > 0) {
                     val draining = exited.isCompleted
                     val start = if (draining) System.nanoTime() else 0L
@@ -106,7 +107,7 @@ internal class ConsolePipes(private val process: Process) {
                 }
             } catch (_: IOException) {
                 unhealthy = true
-                if (withTimeoutOrNull(EXIT_GRACE_MS) { exited.await() } == null) incoming.send(ConsoleInput.Fault("write_failed"))
+                if (awaitExitCode() == null) incoming.send(ConsoleInput.Fault("write_failed"))
             }
         }
     }
@@ -119,12 +120,19 @@ internal class ConsolePipes(private val process: Process) {
         if (!outgoing.trySend(Frame(line.trimEnd('\r', '\n'), turnRequestId)).isSuccess) throw EtaLocalCodexFailure("write_failed")
     }
 
+    private suspend fun awaitExitCode(): Int? =
+        withTimeoutOrNull(PROCESS_EXIT_MS) { exited.await() } ?: try {
+            process.exitValue()
+        } catch (_: IllegalThreadStateException) {
+            null
+        }
+
     private suspend fun readOutput() {
         val line = ByteArrayOutputStream()
         while (true) {
             val data = select<ByteArray?> {
                 chunks.onReceiveCatching { it.getOrNull() }
-                exited.onAwait { withTimeoutOrNull(EXIT_GRACE_MS) { chunks.receiveCatching().getOrNull() } }
+                exited.onAwait { withTimeoutOrNull(PIPE_DRAIN_MS) { chunks.receiveCatching().getOrNull() } }
             } ?: break
             var begin = 0
             for (i in data.indices) {
@@ -137,13 +145,13 @@ internal class ConsolePipes(private val process: Process) {
             append(line, data, begin, data.size - begin)
         }
         unhealthy = true
-        val code = withTimeoutOrNull(EXIT_GRACE_MS) { exited.await() }
+        val code = awaitExitCode()
         if (code == null) {
             incoming.send(ConsoleInput.Fault("io_failed"))
             return
         }
         sendLine(line)
-        withTimeoutOrNull(EXIT_GRACE_MS) { errors.join() }
+        withTimeoutOrNull(PIPE_DRAIN_MS) { errors.join() }
         val hint = stderr.toString(Charsets.UTF_8.name()).lowercase()
         val diagnostic = if ("not logged in" in hint || "authentication required" in hint) "authentication_required" else null
         incoming.send(ConsoleInput.Closed(code, diagnostic))
@@ -186,7 +194,7 @@ internal class ConsolePipes(private val process: Process) {
                     }
                 }
             }
-            withTimeoutOrNull(EXIT_GRACE_MS) {
+            withTimeoutOrNull(PIPE_DRAIN_MS) {
                 cleanup.join()
                 workers.coroutineContext[Job]?.join()
             }

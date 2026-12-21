@@ -64,10 +64,46 @@ class EtaConsolePipesTest {
                 assertEquals(index.toString() + "x".repeat(1024), (pipes.incoming.receive() as ConsoleInput.Line).text)
             }
             assertEquals("tail", (pipes.incoming.receive() as ConsoleInput.Line).text)
-            val exit = pipes.incoming.receive() as ConsoleInput.Closed
+            val exit = pipes.awaitClosed()
             assertNull(exit.diagnostic)
             assertEquals(0, exit.code)
             assertFalse(pipes.canReuse)
+        }
+    }
+
+    private suspend fun ConsolePipes.awaitClosed(): ConsoleInput.Closed = when (val input = incoming.receive()) {
+        is ConsoleInput.Closed -> input
+        is ConsoleInput.Fault -> throw AssertionError("Expected process exit, got ${input.reason}")
+        else -> throw AssertionError("Expected process exit, got ${input.javaClass.simpleName}")
+    }
+
+    @Test fun aSlowExitAfterThePipesCloseStillReportsTheProcessFailure() = runBlocking {
+        withPipes("""
+            import os, sys, time
+            os.close(0)
+            print('ready')
+            os.close(1)
+            time.sleep(0.45)
+            sys.stderr.write('Authentication Required')
+            sys.exit(1)
+        """) { pipes ->
+            assertEquals("ready", (pipes.incoming.receive() as ConsoleInput.Line).text)
+            pipes.write("request")
+            val exit = pipes.awaitClosed()
+            assertEquals(1, exit.code)
+            assertEquals("authentication_required", exit.diagnostic)
+        }
+    }
+
+    @Test fun aLiveProcessWithNoOutputStillReportsABoundedFailure() = runBlocking {
+        withPipes("""
+            import os, sys
+            print('ready')
+            os.close(1)
+            sys.stdin.readline()
+        """) { pipes ->
+            assertEquals("ready", (pipes.incoming.receive() as ConsoleInput.Line).text)
+            assertEquals("io_failed", (pipes.incoming.receive() as ConsoleInput.Fault).reason)
         }
     }
 
@@ -83,7 +119,7 @@ class EtaConsolePipesTest {
             """) { pipes ->
                 assertEquals("ready", (pipes.incoming.receive() as ConsoleInput.Line).text)
                 pipes.write("request")
-                val exit = pipes.incoming.receive() as ConsoleInput.Closed
+                val exit = pipes.awaitClosed()
                 assertEquals("authentication_required", exit.diagnostic)
                 assertEquals(reason, exit.reason(EtaConsoleAgent.Codex, ready = false))
             }
@@ -103,7 +139,7 @@ class EtaConsolePipesTest {
             assertEquals("ready", (pipes.incoming.receive() as ConsoleInput.Line).text)
             pipes.write("start")
             assertEquals("tail", (pipes.incoming.receive() as ConsoleInput.Line).text)
-            val exit = pipes.incoming.receive() as ConsoleInput.Closed
+            val exit = pipes.awaitClosed()
             assertEquals("authentication_required", exit.diagnostic)
         }
         assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) < 2_500)
